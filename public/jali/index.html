@@ -43,7 +43,7 @@ button{font:inherit;color:inherit}
 <div id="stage" aria-label="Interactive 3D view of the JALI gris-gris ring worn on a hand"></div>
 <div id="labels"></div>
 <header class="top">
-  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · interaction simulation</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button></div></div>
+  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · interaction simulation</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button><button class="whybtn" id="soundBtn" type="button" aria-pressed="false">Sound off</button></div></div>
   <div class="right">
     <ol class="steps" id="steps" aria-label="Interaction state">
       <li data-s="Idle">Idle</li><li data-s="Double-tap">Double-tap</li><li data-s="Listening">Listening</li><li data-s="Processing">Processing</li><li data-s="Done">Done</li>
@@ -92,6 +92,7 @@ button{font:inherit;color:inherit}
 #info .fin b{color:var(--gold);font-weight:600}
 #info button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.whybtn[aria-pressed=true]{background:var(--gold);color:#0B0B0C}
 .whybtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:rgba(11,11,12,.6);color:var(--gold);font-weight:600;font-size:13px;cursor:pointer}
 #story,#credits{position:fixed;left:clamp(16px,3vw,36px);top:150px;width:min(400px,88vw);max-height:calc(100vh - 340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)}
 #story[hidden],#credits[hidden]{display:none}#story h2,#credits h2{margin:0 0 2px;font:400 30px/1.1 'Instrument Serif',serif}#story .spec,#credits .spec{margin:0 0 10px;font-size:12px;color:var(--mute)}
@@ -617,7 +618,7 @@ $('#runProto').addEventListener('click', () => { endSteps(); $('#info').hidden =
 // Try it: two taps on the ring within 400 ms (or Space)
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let lastTap = -1, downXY = null;
 function tapRing(point) {
-  const now = performance.now() / 1000;
+  const now = performance.now() / 1000; sndTap();
   tryTaps.push([now, (point || DOME).clone()]); if (tryTaps.length > 2) tryTaps.shift();
   if (now - lastTap < 0.4) { lastTap = -1; seqStart = now - SEQ.pulse1 + 0.05; $('#hint').style.opacity = 0; }
   else { lastTap = now; $('#hint').style.opacity = 1; setTimeout(() => { if (lastTap > 0 && performance.now() / 1000 - lastTap >= 0.4) $('#hint').style.opacity = 0; }, 450); }
@@ -725,6 +726,75 @@ $('#stepNext').addEventListener('click', () => setStep(stepIdx + 1));
 $('#stepPrev').addEventListener('click', () => setStep(stepIdx - 1));
 function endSteps() { stepIdx = -1; $('#stepTxt').hidden = true; $('#stepGo').textContent = 'How it works, step by step'; setHalos([]); }
 
+// ── Sound: synthesised in the browser (no files). Off until the visitor turns it on ─
+const SND = { ctx: null, on: false, master: null, pad: null, noise: null, voices: [] };
+function noiseBuf(ctx) { const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+function soundInit() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+  const ctx = SND.ctx = new AC(); SND.noise = noiseBuf(ctx);
+  SND.master = ctx.createGain(); SND.master.gain.value = 0.85;
+  const comp = ctx.createDynamicsCompressor(); SND.master.connect(comp); comp.connect(ctx.destination);
+  // room tone: two warm, slightly detuned low tones, very quiet
+  const pad = SND.pad = ctx.createGain(); pad.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+  for (const [f, g] of [[110, 0.5], [110.6, 0.5], [164.8, 0.25]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; const og = ctx.createGain(); og.gain.value = g; o.connect(og); og.connect(lp); o.start(); }
+  lp.connect(pad); pad.connect(SND.master);
+  if ('speechSynthesis' in window) { const pick = () => { SND.voices = speechSynthesis.getVoices(); }; pick(); speechSynthesis.onvoiceschanged = pick; }
+  return true;
+}
+function setSound(on) {
+  if (on && !SND.ctx && !soundInit()) return;
+  SND.on = on; const b = $('#soundBtn'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Sound on' : 'Sound off';
+  if (!SND.ctx) return;
+  if (on) SND.ctx.resume(); const t = SND.ctx.currentTime;
+  SND.pad.gain.cancelScheduledValues(t); SND.pad.gain.setTargetAtTime(on ? 0.018 : 0, t, 0.6);
+  if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+}
+$('#soundBtn').addEventListener('click', () => setSound(!SND.on));
+const live = () => SND.on && SND.ctx && SND.ctx.state === 'running';
+function sndTap() {                                         // a soft fingertip click on silver
+  if (!live()) return; const c = SND.ctx, t = c.currentTime;
+  const n = c.createBufferSource(); n.buffer = SND.noise; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 1.2;
+  const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+  n.connect(bp); bp.connect(g); g.connect(SND.master); n.start(t, Math.random() * 0.5); n.stop(t + 0.07);
+  const o = c.createOscillator(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.06);
+  const og = c.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.16, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+  o.connect(og); og.connect(SND.master); o.start(t); o.stop(t + 0.1);
+}
+function sndBuzz(dur, amp, delay = 0) {                     // an ERM motor: spins up, hums, spins down
+  if (!live()) return; const c = SND.ctx, t = c.currentTime + delay, end = t + dur;
+  const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.linearRampToValueAtTime(175, t + Math.min(0.05, dur * 0.4)); o.frequency.setValueAtTime(175, end); o.frequency.linearRampToValueAtTime(110, end + 0.06);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 0.8;
+  const g = c.createGain(), peak = 0.09 * amp; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.025); g.gain.setValueAtTime(peak, end); g.gain.linearRampToValueAtTime(0.0001, end + 0.07);
+  o.connect(lp); lp.connect(g); g.connect(SND.master); o.start(t); o.stop(end + 0.1);
+}
+function sndChime() {                                       // the item lands in the list
+  if (!live()) return; const c = SND.ctx, t = c.currentTime;
+  [[987.8, 0, 0.05], [1318.5, 0.09, 0.04]].forEach(([f, d, a]) => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(a, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9);
+    o.connect(g); g.connect(SND.master); o.start(t + d); o.stop(t + d + 1); });
+}
+function sndSpeak(text) {                                   // the request, in the system's own voice
+  if (!SND.on || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text);
+  const v = SND.voices.filter((x) => /^en/i.test(x.lang)); u.voice = v.find((x) => /natural|enhanced|premium|google us/i.test(x.name)) || v[0] || null;
+  u.rate = 0.9; u.pitch = 1; u.volume = 0.85; speechSynthesis.speak(u);
+}
+// fires each event once as the timeline passes it
+const fired = new Set(); let lastTauS = -1e9, lastNowS = 0;
+function soundFrame(now, tau, pulses, seqOn) {
+  if (!SND.on) { lastTauS = tau; lastNowS = now; return; }
+  if (tau < lastTauS - 0.5) fired.clear();                  // the loop restarted
+  const cross = (key, at) => { if (lastTauS < at && tau >= at && tau - at < 0.25 && !fired.has(key)) { fired.add(key); return true; } return false; };
+  if (seqOn) {
+    if (mode !== 'try') { if (cross('tap1', SEQ.tap1)) sndTap(); if (cross('tap2', SEQ.tap2)) sndTap(); }
+    if (cross('speak', SEQ.pulse1 + WORDS_T[0][0] - 0.1)) sndSpeak('Add oat milk.');
+    if (cross('chime', SEQ.add0 + 0.1)) sndChime();
+  }
+  for (const [t0, d, a] of pulses) { const k = 'p' + t0.toFixed(2); if (lastNowS < t0 && now >= t0 && now - t0 < 0.25 && !fired.has(k)) { fired.add(k); sndBuzz(d, a); } }
+  if (fired.size > 60) fired.clear();
+  lastTauS = tau; lastNowS = now;
+}
+
 // ── Frame ──────────────────────────────────────────────────────────────
 const DOME = new THREE.Vector3(0, 33.2, 0), MIC = new THREE.Vector3();
 let shownState = '', shownFlow = '';
@@ -774,6 +844,7 @@ function frame() {
     if (mode === 'proto') for (const [ak, a, b] of (stepIdx >= 0 ? STEPS[stepIdx].arcs : RUN_ARCS)) if (ak === k && tau >= a && tau <= b) prog = (tau - a) / (b - a);
     const [pa, pb, ph] = ARC_PTS[k]; setArc(k, pa, pb, ph, prog);
   }
+  soundFrame(now, tau, pulses, seqOn);
   // phone
   const on = tau < SEQ.wake ? 0 : tau < SEQ.wake + 0.4 ? (tau - SEQ.wake) / 0.4 : tau < SEQ.sleep ? 1 : tau < SEQ.end ? 1 - (tau - SEQ.sleep) / (SEQ.end - SEQ.sleep) : 0;
   const added = tau < SEQ.add0 ? 0 : Math.min(1, (tau - SEQ.add0) / (SEQ.add1 - SEQ.add0));
