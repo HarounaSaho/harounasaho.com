@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JALI — 3D simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, intimate, jeweller's display case at night
+   IDEA: a silver gris-gris worn on a resting hand, examined under a loupe
+   PICTURE: the live 3D hand and ring fill the screen; UI is a thin frame around it
+   COLOUR and TYPE: near-black ground, silver ink, one gold accent for touch; Instrument Serif over Inter Tight
+   LAYOUT: brand top-left, state steps and the haptic score top-right, modes and controls along the bottom */
+:root{color-scheme:dark;--bg:#0B0B0C;--ink:#E6E7EA;--soft:#C4C6CB;--mute:#9A9DA3;--line:#2A2A2E;--panel:rgba(18,18,20,.82);--gold:#C9A961}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter Tight',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{font-size:13px;line-height:1.3;color:var(--ink);background:rgba(11,11,12,.78);border:1px solid var(--line);border-radius:8px;padding:6px 9px;white-space:nowrap;transition:opacity .3s}
+.lbl small{display:block;color:var(--mute);font-size:12px}
+.tapbadge{font-size:13px;font-weight:600;color:#0B0B0C;background:var(--gold);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding:22px clamp(16px,3vw,36px);pointer-events:none}
+.brand h1{margin:0;font:400 40px/1 'Instrument Serif',serif;letter-spacing:.01em}
+.brand p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0;padding:0;list-style:none}
+.steps li{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(11,11,12,.6);transition:color .3s,border-color .3s,background .3s}
+.steps li.on{color:#0B0B0C;background:var(--ink);border-color:var(--ink)}
+.score{width:320px;background:rgba(11,11,12,.7);border:1px solid var(--line);border-radius:12px;padding:10px 12px 8px}
+.score .h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}
+.score .h b{color:var(--ink);font-weight:600}
+.score canvas{display:block;width:100%;height:46px;margin-top:6px}
+</style>
+<div id="stage" aria-label="Interactive 3D view of the JALI gris-gris ring worn on a hand"></div>
+<div id="labels"></div>
+<header class="top">
+  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · interaction simulation</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button></div></div>
+  <div class="right">
+    <ol class="steps" id="steps" aria-label="Interaction state">
+      <li data-s="Idle">Idle</li><li data-s="Double-tap">Double-tap</li><li data-s="Listening">Listening</li><li data-s="Processing">Processing</li><li data-s="Done">Done</li>
+    </ol>
+    <div class="score" aria-live="polite"><div class="h"><span>The ring says</span><span id="scoreWord"><b>nothing</b> · quiet</span></div><canvas id="lane" width="592" height="92" aria-hidden="true"></canvas></div>
+  </div>
+</header>
+
+<style>
+#caption{position:fixed;left:50%;bottom:176px;transform:translateX(-50%);text-align:center;pointer-events:none;width:min(92vw,760px);display:flex;flex-direction:column;align-items:center;gap:6px}
+#caption .state{font-size:14px;color:var(--soft);letter-spacing:.02em;display:flex;align-items:center;gap:8px;background:rgba(11,11,12,.66);border-radius:999px;padding:5px 14px}
+.dots{display:inline-flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--gold);display:inline-block;transition:background .15s}.dots i.on{background:var(--gold)}
+#speech{display:flex;align-items:center;gap:14px;opacity:0;transition:opacity .4s;min-height:44px;background:rgba(11,11,12,.66);border-radius:16px;padding:6px 18px}
+#meter{display:flex;gap:3px;align-items:center;height:34px}#meter i{width:4px;border-radius:2px;background:var(--ink);height:4px;display:block}
+#words{font:italic 400 36px/1.1 'Instrument Serif',serif;color:var(--ink)}#words span{opacity:.14;transition:opacity .2s}#words span.on{opacity:1}
+#trans{font-size:15px;color:var(--soft);opacity:0;transition:opacity .4s;background:rgba(11,11,12,.66);border-radius:999px;padding:6px 14px}#trans b{color:var(--ink);font-weight:600}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:0 clamp(12px,3vw,36px) 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.panel{width:min(100%,820px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.panel p{margin:0;font-size:14px;color:var(--soft);text-align:center}
+.panel[hidden]{display:none}
+.modes{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px;flex-wrap:wrap;justify-content:center}
+.modes button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--soft);cursor:pointer;font-weight:500}
+.modes button[aria-pressed=true]{background:var(--ink);color:#0B0B0C}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #4A4C51;background:var(--ink);color:#0B0B0C;font-weight:600;cursor:pointer}
+.range{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft)}
+.range input{width:min(52vw,320px);accent-color:#C4C6CB;height:44px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:13px;color:var(--mute);margin:0;padding:0;list-style:none}
+.flow li{padding:5px 10px;border-radius:999px;border:1px solid var(--line);transition:all .3s}
+.flow li.on{color:#0B0B0C;background:var(--gold);border-color:var(--gold)}
+.vocab{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vocab button{min-height:52px;padding:6px 14px;border-radius:12px;border:1px solid #3A3A3F;background:transparent;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.vocab button b{font-weight:600;font-size:14px}.vocab button span{font-size:12px;color:var(--mute)}
+.vocab button.on{border-color:var(--gold);background:rgba(201,169,97,.12)}
+.vocab button em{font-style:normal;font-size:11px;color:var(--gold)}
+.note{font-size:12px!important;color:var(--mute)!important}
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);color:var(--gold);text-decoration:none;font-weight:600;font-size:14px}
+.linkbtn:hover{background:rgba(201,169,97,.12)}
+.steprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.stepbtn{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #3A3A3F;background:transparent;cursor:pointer;font-weight:600}
+.steptxt{width:100%;text-align:center;font-size:15px!important;color:var(--ink)!important}
+.steptxt b{color:var(--gold);font-weight:600}.steptxt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+#info{position:fixed;right:clamp(16px,3vw,36px);top:190px;width:min(320px,86vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;backdrop-filter:blur(8px)}
+#info[hidden]{display:none}
+#info h2{margin:0 0 2px;font-size:17px;font-weight:600}#info .spec{margin:0 0 8px;font-size:12px;color:var(--mute)}
+#info p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--soft)}#info .fin{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:0}
+#info .fin b{color:var(--gold);font-weight:600}
+#info button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.whybtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:rgba(11,11,12,.6);color:var(--gold);font-weight:600;font-size:13px;cursor:pointer}
+#story,#credits{position:fixed;left:clamp(16px,3vw,36px);top:150px;width:min(400px,88vw);max-height:calc(100vh - 340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)}
+#story[hidden],#credits[hidden]{display:none}#story h2,#credits h2{margin:0 0 2px;font:400 30px/1.1 'Instrument Serif',serif}#story .spec,#credits .spec{margin:0 0 10px;font-size:12px;color:var(--mute)}
+#story p,#credits p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--soft)}#story p b,#credits p b{color:var(--ink);font-weight:600}#story .fin,#credits .fin{font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:0}
+#story button,#credits button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.lbl.click{pointer-events:auto;cursor:pointer}.lbl.click:hover{border-color:var(--gold)}
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;transition:opacity .6s}
+#loader div{text-align:center;color:var(--soft)}
+#loader b{display:block;font:400 48px/1 'Instrument Serif',serif;color:var(--ink);margin-bottom:12px}
+#hint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);font-size:14px;color:var(--ink);background:rgba(11,11,12,.8);border:1px solid var(--line);border-radius:999px;padding:8px 14px;opacity:0;transition:opacity .25s;pointer-events:none}
+@media (max-width:760px){.score{width:240px}.steps li{padding:4px 8px;font-size:12px}}
+@media (max-width:900px){#info{top:auto;bottom:250px}}
+@media (max-width:600px){.brand h1{font-size:32px}#caption{bottom:230px}#words{font-size:28px}.top{flex-direction:column}.right{align-items:flex-start}.steps{justify-content:flex-start}}
+</style>
+<div id="caption">
+  <div class="state" id="capState">Idle</div>
+  <div id="speech" aria-hidden="true"><div id="meter"></div><div id="words"><span>Add</span> <span>oat</span> <span>milk.</span></div></div>
+  <div id="trans">Your phone transcribes it: <b>“Add oat milk”</b> → Groceries</div>
+</div>
+<div id="hint">Tap once more</div>
+<aside id="story" hidden aria-label="Why a gris-gris"><button type="button" id="storyX" aria-label="Close">×</button>
+  <h2>Why a gris-gris</h2><p class="spec">Senegambian roots · sterling silver · voice-first</p>
+  <p><b>An amulet with something inside.</b> A gris-gris is a protective amulet worn across Senegal, The Gambia and wider West Africa: a small sealed case that carries something meaningful and unseen. JALI keeps that form, and its case carries the listener.</p>
+  <p><b>Named for the keeper of voice.</b> The jali is the Mandinka griot, the hereditary storyteller who keeps a community's history by speaking it. A ring you speak to belongs to that line.</p>
+  <p><b>Silver for the body, gold for adornment.</b> Sterling silver nods to the tega silversmith families of The Gambia. It also conducts well enough to sense touch through the dome and carry heat away from the electronics.</p>
+  <p><b>The form does the engineering.</b> The cylinder holds the battery, board and motor, the dome is the touch sensor, and the gaps in the notched rim let the mic hear. Being noticed is the point: an object people ask about, not a gadget that hides.</p>
+  <p class="fin">Pattern language drawn from Gambian, Tuareg and Senegalese silver rings. A fashion object first; the technology serves it.</p>
+</aside>
+<aside id="credits" hidden aria-label="Credits"><button type="button" id="credX" aria-label="Close">×</button>
+  <h2>Credits</h2><p class="spec">JALI · senior project · Yale University · 2026</p>
+  <p><b>Harouna Saho</b><br>Design, research, hardware prototype and direction. Computing and the Arts, Yale University.</p>
+  <p><b>CPSC 4900, Senior Project</b><br>Advisor: Sohee Park.</p>
+  <p><b>The ring</b><br>Gris-gris ring designed and modelled by Harouna Saho in Blender, shown at true scale in sterling silver.</p>
+  <p><b>The simulation</b><br>Built in three.js with Claude. The hand and phone are simplified stand-ins; the phone is a generic handset.</p>
+  <p><b>Hardware prototype</b><br>Seeed XIAO nRF52840 Sense, TI DRV2605L haptic driver (Adafruit breakout), coin vibration motor, COLMI R02 smart ring, 500 mAh LiPo. Parts shown at their published sizes.</p>
+  <p><b>Haptics</b><br>Waveforms from the DRV2605L library. Vocabulary informed by Brewster and Brown's Tactons (2004) and Harouna Saho's talk, <i>The Body as Interface</i>.</p>
+  <p class="fin">Grocery items and the spoken request are sample content. The interaction is slowed down so it can be followed; the real loop takes about 1–4 seconds, not counting speaking.</p>
+</aside>
+<aside id="info" hidden aria-live="polite"><button type="button" id="infoX" aria-label="Close">×</button><h2 id="infoT"></h2><p class="spec" id="infoS"></p><p id="infoB"></p><p class="fin" id="infoF"></p></aside>
+<div class="dock">
+  <section class="panel" id="p-film"><p>The five states as a calm loop, worn on the hand. Drag to look around at any time.</p></section>
+  <section class="panel" id="p-try" hidden>
+    <p>Double-tap the touch sensor on top of the ring, or press Space. The voice is simulated, so there's no need to speak.</p>
+    <ol class="flow" data-flow><li data-f="tap">Tap tap</li><li data-f="listen">Listen</li><li data-f="buzz">Buzz</li><li data-f="phone">Transcribe on phone</li><li data-f="list">Grocery list</li></ol>
+  </section>
+  <section class="panel" id="p-haptics" hidden>
+    <div class="vocab" id="vocab"></div>
+    <p class="note">One motor, different meanings, built from rhythm, length and strength (after Brewster and Brown's Tactons). Each word is a DRV2605L waveform the firmware already plays. Slide 38 of the talk names the next words: yes and no.</p>
+    <a class="linkbtn" href="./the-body-as-interface.pdf" target="_blank" rel="noopener">Open the talk: The Body as Interface (PDF)</a>
+  </section>
+  <section class="panel" id="p-inside" hidden>
+    <label class="range" for="explode">Closed <input id="explode" type="range" min="0" max="1" step="0.001" value="0"> Opened</label>
+    <button class="btn" id="playExplode" type="button">Play breakdown</button>
+    <p class="note">The silver casing lifts away to show where the hardware lives. Simplified blocks, not the engineered layout.</p>
+  </section>
+  <section class="panel" id="p-proto" hidden>
+    <button class="btn" id="runProto" type="button">Run a double-tap</button>
+    <div class="steprow"><button class="stepbtn" id="stepPrev" type="button" aria-label="Previous step">‹</button><button class="btn" id="stepGo" type="button">How it works, step by step</button><button class="stepbtn" id="stepNext" type="button" aria-label="Next step">›</button></div>
+    <p class="steptxt" id="stepTxt" hidden></p>
+    <ol class="flow" data-flow><li data-f="tap">Tap tap</li><li data-f="listen">Listen</li><li data-f="buzz">Buzz</li><li data-f="phone">Transcribe on phone</li><li data-f="list">Grocery list</li></ol>
+    <p class="note">Click any part to see what it does. Works-like prototype (off-the-shelf parts, true scale) beside the looks-like silver ring. Grocery items are sample content.</p>
+  </section>
+  <nav class="modes" aria-label="View">
+    <button type="button" data-mode="film" aria-pressed="true">Film</button>
+    <button type="button" data-mode="try" aria-pressed="false">Try it</button>
+    <button type="button" data-mode="haptics" aria-pressed="false">Haptics</button>
+    <button type="button" data-mode="inside" aria-pressed="false">Inside</button>
+    <button type="button" data-mode="proto" aria-pressed="false">Prototype</button>
+  </nav>
+</div>
+<div id="loader"><div><b>JALI</b><span id="loadTxt">Loading the ring…</span></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.min.js", "three/addons/": "./lib/addons/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+{
+const $ = (s) => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const qs = new URLSearchParams(location.search);
+const STILL = qs.has('still');                       // for automated stills: fixed clock
+
+// ── Renderer, scene, camera ────────────────────────────────────────────
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: STILL });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.22;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+stage.appendChild(renderer.domElement);
+const labelR = new CSS2DRenderer({ element: $('#labels') });
+labelR.setSize(innerWidth, innerHeight);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0B0B0C);
+scene.fog = new THREE.Fog(0x0B0B0C, 320, 1100);
+const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 1, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 40; controls.maxDistance = 1100;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+// Studio: dark room with long, cool softboxes (silver is photographed on black)
+{
+  const env = new THREE.Scene(); env.background = new THREE.Color(0x040404);
+  const box = (w, h, x, y, z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.96, 0.985, 1).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  box(6, 3, 0, 6, 0.5, 5); box(1.2, 7, -6, 1.5, 2, 3.2); box(1.2, 7, 6, 1.5, -1, 2.4);
+  box(8, 0.8, 0, 2.5, -6, 1.6); box(7, 4, 3, 2, 7, 1.1); box(2.5, 1.2, -3, 4, 6, 2.2); box(10, 10, 0, -4, 0, 0.06);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.03).texture;
+}
+const key = new THREE.DirectionalLight(0xffffff, 1.3);
+key.position.set(60, 200, 90); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, near: 10, far: 600 });
+key.shadow.radius = 5; key.shadow.bias = -0.0004; scene.add(key);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000),
+  new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 0.92, envMapIntensity: 0.06 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const RING_Y = 10.479;                                   // lifts the ring so the band rests on the table
+// ── Haptic vocabulary: rhythm, length, strength (pulses: [start s, length s, strength]) ─
+const WORDS = {   // matches the firmware's DRV2605L waveforms (JALI hardware prototype, section 6)
+  heard: { name: 'Heard you', how: 'one short click', id: 1, p: [[0, 0.16, 1]], note: 'Fires when the phone opens the mic' },
+  wait:  { name: 'Wait',      how: 'slow pulsing',    id: 52, p: [[0, 0.12, 0.45], [0.45, 0.12, 0.45], [0.9, 0.12, 0.45]], note: 'Optional: while the AI works' },
+  done:  { name: 'Done',      how: 'double click',    id: 14, p: [[0, 0.12, 1], [0.22, 0.12, 1]], note: 'Item added to the list' },
+  retry: { name: 'Try again', how: 'one long buzz',   id: 47, p: [[0, 0.7, 0.6]], note: "Didn't hear you, or the request failed" },
+};
+// A pulse becomes a wave of reflected light: stronger = brighter, longer = wider and slower.
+const MAXP = 8;
+const RIP = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector3(0, 33.13, 0) },
+  uP: { value: Array.from({ length: MAXP }, () => new THREE.Vector4(-99, 0, 1, 1)) } };
+const BASE_SPEED = RM ? 0.0 : 46, BASE_W = RM ? 400 : 2.2;
+const RIPPLE_GLSL = `
+uniform float uTime; uniform vec3 uOrigin; uniform vec4 uP[${MAXP}];
+float rippleAt(vec3 wp){ float d = distance(wp, uOrigin), b = 0.0;
+  for (int i = 0; i < ${MAXP}; i++){ vec4 P = uP[i]; float dt = uTime - P.x; if (P.y <= 0.0 || dt < 0.0 || dt > 2.4) continue;
+    float spd = ${BASE_SPEED.toFixed(1)} * P.w, w = ${BASE_W.toFixed(1)} * P.z; float x = (d - spd*dt) / w;
+    b += P.y * exp(-x*x) * (1.0 - smoothstep(0.5, 2.0 + P.z*0.2, dt)) * smoothstep(0.0, 0.06, dt); }
+  return b; }`;
+function addWorld(sh) {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+}
+function silver(rough, wear, extra = {}) {
+  const m = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.93, 0.945, 0.96), metalness: 1, roughness: rough, ...extra });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, RIP, { uWear: { value: wear } }); addWorld(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWPos; uniform float uWear; ${RIPPLE_GLSL}
+float h3(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x), mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x), mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y), f.z); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+{ vec3 p = vWPos;
+  float s1 = smoothstep(0.82, 1.0, vn(vec3(p.x*9.0, p.y*0.6, p.z*9.0)));
+  float s2 = smoothstep(0.85, 1.0, vn(vec3((p.x+p.y)*0.5, (p.y-p.z)*11.0, p.z*0.5 + 7.0)));
+  roughnessFactor = clamp(roughnessFactor + uWear*(0.10*(s1+s2) + 0.08*(vn(p*0.35)-0.5)), 0.04, 1.0); }`)
+      .replace('#include <opaque_fragment>', `{ float b = rippleAt(vWPos);
+  outgoingLight *= 1.0 + 1.3*b; outgoingLight += vec3(0.16, 0.17, 0.19)*b; }
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'silver' + wear + (m.transparent ? 't' : 'o');
+  return m;
+}
+// Skin: a matte, sculptural hand that also shows the buzz as it is felt
+function skin(color) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, RIP); addWorld(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWPos; ${RIPPLE_GLSL}`)
+      .replace('#include <opaque_fragment>', `{ float b = clamp(rippleAt(vWPos) * 1.1, 0.0, 1.0);
+  outgoingLight = mix(outgoingLight, outgoingLight * 1.5 + vec3(0.17, 0.14, 0.11), b); }
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'skin';
+  return m;
+}
+const silverOuter = silver(0.25, 1), silverInner = silver(0.4, 0.6);
+const silverCasing = silver(0.25, 1, { transparent: false });
+const skinMat = skin(0x8A7D74);
+
+// ── Ring: Harouna's Blender model (1 unit = 10 mm) ─────────────────────
+const ringGroup = new THREE.Group(); ringGroup.position.y = RING_Y; scene.add(ringGroup);
+const casing = []; let ringModel = null;
+
+// Simple hardware blocks (Inside view): power, brain + mic, buzz
+const matte = (c, r = 0.75, m = 0.05) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const hw = new THREE.Group(); hw.visible = false; ringGroup.add(hw);
+const hwBattery = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 5.2, 64), matte(0x3A3C41));
+const hwBoard = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.9, 5.6), matte(0x2F5A3C));
+const hwMic = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.4, 24), matte(0x16181A));
+const hwMotor = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 1.6, 64), matte(0x9A9DA3, 0.4, 0.6));
+const hwTouch = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.25, 64), matte(0xB8865A, 0.35, 0.8));
+for (const m of [hwBattery, hwBoard, hwMic, hwMotor, hwTouch]) { m.castShadow = m.receiveShadow = true; hw.add(m); }
+
+function label(html, obj, x, y, z) { const d = document.createElement('div'); d.className = 'lbl'; d.innerHTML = html;
+  const o = new CSS2DObject(d); o.position.set(x, y, z); obj.add(o); return o; }
+const hwLabels = [label('Power<small>battery</small>', hwBattery, 9, 0, 0), label('Brain + mic<small>Bluetooth, microphone</small>', hwBoard, -10, 0, 0),
+  label('Buzz<small>vibration motor</small>', hwMotor, 9, 0, 0), label('Touch sensor<small>feels the tap through the silver dome</small>', hwTouch, -10, 0, 0)];
+
+const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+function setExplode(t) {
+  const lift = ease(t / 0.5) * 22, fade = 1 - ease((t - 0.28) / 0.27), spread = ease((t - 0.4) / 0.6);
+  for (const m of casing) m.position.y = m.userData.y0 + lift / 10;
+  const wantT = fade < 0.999;
+  if (silverCasing.transparent !== wantT) { silverCasing.transparent = wantT; silverCasing.needsUpdate = true; }
+  silverCasing.opacity = fade; for (const m of casing) m.visible = fade > 0.01;
+  hw.visible = t > 0.001;
+  hwBattery.position.y = 13.0 - spread; hwBoard.position.y = 16.3 + 4.5 * spread;
+  hwMic.position.set(1.2, hwBoard.position.y + 0.65, 1.2); hwMotor.position.y = 18.0 + 8.5 * spread; hwTouch.position.y = 19.4 + 14 * spread;
+  for (const l of hwLabels) l.element.style.opacity = spread > 0.6 ? (spread - 0.6) / 0.4 : 0;
+}
+setExplode(0);
+
+// ── Phone: a generic recent handset, no logo (≈71.5 × 149.6 × 8.25 mm) ─
+const phone = new THREE.Group(); phone.position.set(-142, 0, 34); phone.rotation.y = 0.22; scene.add(phone);
+const PW = 71.5, PH = 149.6, PT = 8.25;
+function rrect(w, h, r) { const s = new THREE.Shape(), x = -w/2, y = -h/2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
+{
+  const body = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(PW - 2.4, PH - 2.4, 10.5), { depth: PT - 2.4, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 4, curveSegments: 24 }),
+    new THREE.MeshPhysicalMaterial({ color: 0x3A3C41, metalness: 0.9, roughness: 0.32 }));
+  body.rotation.x = -Math.PI / 2; body.position.y = 1.2; body.castShadow = true; body.receiveShadow = true; phone.add(body);
+  // camera plateau and lenses on the back (seen when you orbit underneath the table line)
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(rrect(32, 32, 7), { depth: 1.4, bevelEnabled: false, curveSegments: 16 }), new THREE.MeshPhysicalMaterial({ color: 0x2E3034, metalness: 0.6, roughness: 0.25 }));
+  plate.rotation.x = Math.PI / 2; plate.position.set(-PW/2 + 20, 0.0, -PH/2 + 20); phone.add(plate);
+  for (const [dx, dz] of [[-6.5, -6.5], [6.5, 0], [-6.5, 6.5]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 1.6, 40), new THREE.MeshPhysicalMaterial({ color: 0x111214, metalness: 0.2, roughness: 0.08, clearcoat: 1 }));
+    l.position.set(-PW/2 + 20 + dx, -1.6, -PH/2 + 20 + dz); phone.add(l); }
+  for (const [z, len] of [[-30, 16], [-8, 11], [6, 11]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.2, len), body.material);
+    b.position.set(-PW/2 - 0.2, PT/2, z); phone.add(b); }
+}
+const scr = document.createElement('canvas'); scr.width = 640; scr.height = 1372;
+const scrTex = new THREE.CanvasTexture(scr); scrTex.colorSpace = THREE.SRGBColorSpace; scrTex.anisotropy = 8;
+const screenMat = new THREE.MeshBasicMaterial({ map: scrTex, toneMapped: false, color: 0x000000 });
+{
+  const g = new THREE.ShapeGeometry(rrect(PW - 3.4, PH - 3.4, 9.6), 24);
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + (PW - 3.4)/2) / (PW - 3.4), (pos.getY(i) + (PH - 3.4)/2) / (PH - 3.4));
+  const s = new THREE.Mesh(g, screenMat); s.rotation.x = -Math.PI / 2; s.position.y = PT + 0.02; phone.add(s);
+  const glass = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.3 }));
+  glass.rotation.x = -Math.PI / 2; glass.position.y = PT + 0.06; phone.add(glass);
+}
+const LIST = ['Eggs', 'Plantains', 'Basmati rice', 'Tomatoes', 'Olive oil', 'Bread'];
+let lastScr = '';
+function drawScreen(on, added) {
+  const k = on.toFixed(2) + '|' + added.toFixed(3); if (k === lastScr) return; lastScr = k;
+  const c = scr.getContext('2d'), W = scr.width;
+  c.fillStyle = '#060607'; c.fillRect(0, 0, W, scr.height);
+  c.fillStyle = '#000'; c.beginPath(); c.roundRect(W/2 - 78, 26, 156, 46, 23); c.fill();
+  c.fillStyle = '#E6E7EA'; c.font = '600 30px "Inter Tight"'; c.fillText('10:08', 52, 62);
+  c.strokeStyle = '#E6E7EA'; c.lineWidth = 2.5; c.beginPath(); c.roundRect(W - 100, 40, 46, 22, 6); c.stroke(); c.fillStyle = '#E6E7EA'; c.fillRect(W - 96, 44, 32, 14);
+  c.fillStyle = '#F2F3F5'; c.font = '400 76px "Instrument Serif"'; c.fillText('Groceries', 52, 210);
+  c.fillStyle = '#9A9DA3'; c.font = '400 26px "Inter Tight"'; c.fillText(`${LIST.length + (added > 0.5 ? 1 : 0)} items · added by voice with JALI`, 52, 256);
+  c.fillStyle = '#26262A'; c.fillRect(52, 292, W - 104, 2);
+  const row = 104, y0 = 330, sh = ease(added) * row;
+  const item = (txt, y, a, fresh) => {
+    c.globalAlpha = a;
+    c.strokeStyle = fresh ? '#E6E7EA' : '#6A6D73'; c.lineWidth = 3; c.beginPath(); c.arc(78, y + 38, 18, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = fresh ? '#FFFFFF' : '#D6D8DC'; c.font = (fresh ? '600 ' : '400 ') + '38px "Inter Tight"'; c.fillText(txt, 124, y + 51);
+    if (fresh) { c.fillStyle = '#9A9DA3'; c.font = '400 24px "Inter Tight"'; c.textAlign = 'right'; c.fillText('just now', W - 52, y + 49); c.textAlign = 'left'; }
+    c.fillStyle = '#1C1C1F'; c.fillRect(52, y + row - 6, W - 104, 2); c.globalAlpha = 1;
+  };
+  if (added > 0) {
+    const a = ease((added - 0.15) / 0.85), x = (1 - a) * 40;
+    c.save(); c.translate(x, 0);
+    const gl = c.createLinearGradient(52, 0, W - 52, 0); gl.addColorStop(0, 'rgba(230,231,234,0)'); gl.addColorStop(0.5, `rgba(230,231,234,${0.10 * a})`); gl.addColorStop(1, 'rgba(230,231,234,0)');
+    c.fillStyle = gl; c.fillRect(52, y0 - 4, W - 104, row - 6);
+    item('Oat milk', y0, a, true); c.restore();
+  }
+  LIST.forEach((t, i) => item(t, y0 + sh + i * row, 1, false));
+  c.fillStyle = '#E6E7EA'; c.beginPath(); c.roundRect(W/2 - 80, scr.height - 34, 160, 9, 5); c.fill();
+  scrTex.needsUpdate = true;
+  screenMat.color.setScalar(on * 0.95);
+}
+
+// ── The wearing hand: matte and sculptural, resting palm down, ring on the index finger ─
+const hand = new THREE.Group(); scene.add(hand);
+function capsule(r, a, b) {                                // capsule from point a to point b
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 10, 28), skinMat);
+  m.position.copy(A).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  m.castShadow = m.receiveShadow = true; hand.add(m); return m;
+}
+{
+  const F = [ // x, base z, [segment lengths], [radii], drop per joint
+    [0, -14, [38, 19, 14], [8.6, 8.0, 7.3]],     // index: wears the ring at z ≈ 0
+    [-19, -16, [43, 21, 16], [8.8, 8.2, 7.5]],   // middle
+    [-37, -16, [38, 18, 13], [8.4, 7.8, 7.1]],   // ring finger
+    [-53, -20, [30, 13, 10], [7.6, 7.0, 6.5]],   // little finger
+  ];
+  for (const [x, z0, L, R] of F) {
+    let z = z0, y = 10.5;
+    L.forEach((len, i) => { const y1 = y - (i ? 0.9 : 0.4); capsule(R[i], [x, y, z], [x, y1, z + len]); z += len + 2; y = y1 - 0.2; });
+  }
+  const palm = new THREE.Mesh(new RoundedBoxGeometry(76, 24, 94, 5, 11), skinMat);
+  palm.position.set(-26, 12.5, -60); palm.castShadow = palm.receiveShadow = true; hand.add(palm);
+  capsule(9.6, [8, 10.5, -70], [30, 9.5, -40]); capsule(8.8, [31, 9.4, -38], [44, 8.6, -16]);   // thumb
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(22, 24, 120, 40), skinMat);
+  wrist.rotation.x = Math.PI / 2; wrist.scale.set(1.55, 1, 0.62); wrist.position.set(-25, 14, -160);
+  wrist.castShadow = true; hand.add(wrist);
+}
+
+// ── The tapping fingertip (the other hand) ─────────────────────────────
+const finger = new THREE.Group(); scene.add(finger);
+{ const cap = new THREE.Mesh(new THREE.CapsuleGeometry(7.5, 34, 8, 24), skinMat);
+  cap.position.y = 7.5 + 17 + 0.2; cap.castShadow = true; finger.add(cap); }
+const FDIR = new THREE.Vector3(0.42, 0.82, 0.38).normalize();
+finger.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), FDIR);
+finger.visible = false;
+function placeFinger(target, lift) { finger.position.copy(target).addScaledVector(FDIR, lift); }
+
+// ── Tap markers: a gold ring and a numbered badge at each contact ───────
+const tapMarks = [0, 1].map((i) => {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.6, 48), new THREE.MeshBasicMaterial({ color: 0xC9A961, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  const d = document.createElement('div'); d.className = 'tapbadge'; d.textContent = 'Tap ' + (i + 1);
+  const badge = new CSS2DObject(d); badge.center.set(-0.25, 1.4); ring.add(badge); d.style.opacity = 0;
+  return { ring, badge };
+});
+function showTapMark(i, pos, age) {                       // age in seconds since contact; null hides
+  const m = tapMarks[i]; if (age === null || age < 0 || age > 1.1) { m.ring.visible = false; m.badge.element.style.opacity = 0; return; }
+  m.ring.visible = true; m.ring.position.copy(pos).add(new THREE.Vector3(0, 0.3, 0));
+  const k = Math.min(1, age / 0.7); m.ring.scale.setScalar(1 + 3.2 * k); m.ring.material.opacity = 1 - k;
+  m.badge.element.style.opacity = age < 0.9 ? 1 : 1 - (age - 0.9) / 0.2;
+}
+
+// ── Speech: the voice drawn as a stream flowing into the notched rim (the mic) ─
+const SPN = 460, spPos = new Float32Array(SPN * 3), spCol = new Float32Array(SPN * 4), spSeed = Array.from({ length: SPN }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
+const spGeo = new THREE.BufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3)); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 4));
+const dot = document.createElement('canvas'); dot.width = dot.height = 64; { const c = dot.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+const speech = new THREE.Points(spGeo, new THREE.PointsMaterial({ size: 1.25, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+speech.frustumCulled = false; scene.add(speech);
+const SP_SRC = new THREE.Vector3(-34, 74, 62), RIM_Y = 30.4;
+const WORDS_T = [[0.95, 1.4], [1.5, 1.9], [2.05, 2.65]];   // seconds after listening starts: "Add" "oat" "milk."
+const bump = (t, a, b) => (t < a || t > b) ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
+const voiceEnv = (t) => Math.max(...WORDS_T.map(([a, b]) => bump(t, a - 0.05, b + 0.05)));
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+function updateSpeech(now, ts, target) {                   // ts: seconds since listening began (or null); target: a mic point
+  let any = false;
+  for (let i = 0; i < SPN; i++) {
+    const [s0, s1, s2, s3] = spSeed[i], life = 1.1, u = ((now * 0.9 + s0 * life) % life) / life;
+    const emit = ts === null ? 0 : voiceEnv(ts - u * life);
+    const ang = s1 * Math.PI * 2;
+    if (target) _c.set(target.x + Math.cos(ang) * 1.2, target.y, target.z + Math.sin(ang) * 1.2);
+    else _c.set(Math.cos(ang) * 4.7, RIM_Y, Math.sin(ang) * 4.7);
+    const src = target ? _b.set(target.x - 40, target.y + 120, target.z + 110) : SP_SRC;
+    _a.set(src.x + (s2 - 0.5) * 22, src.y + (s3 - 0.5) * 16, src.z + (s1 - 0.5) * 20);
+    _b.copy(_a).lerp(_c, 0.5); _b.y += 8 + s2 * 6;
+    const k = u * u * (3 - 2 * u), o = 1 - k;
+    spPos[i * 3] = o * o * _a.x + 2 * o * k * _b.x + k * k * _c.x;
+    spPos[i * 3 + 1] = o * o * _a.y + 2 * o * k * _b.y + k * k * _c.y;
+    spPos[i * 3 + 2] = o * o * _a.z + 2 * o * k * _b.z + k * k * _c.z;
+    const a = emit * Math.min(1, u * 5) * (1 - Math.max(0, (u - 0.95) / 0.05)) * (0.6 + 0.4 * u);
+    spCol[i * 4] = 0.93; spCol[i * 4 + 1] = 0.95; spCol[i * 4 + 2] = 1.0; spCol[i * 4 + 3] = a; if (a > 0.01) any = true;
+  }
+  spGeo.attributes.position.needsUpdate = spGeo.attributes.color.needsUpdate = true; speech.visible = any;
+}
+
+// ── Breadboard prototype at true scale (Prototype view) ─────────────────
+const bb = new THREE.Group(); bb.position.set(112, 0, 6); bb.visible = false; scene.add(bb);
+const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; bb.add(m); return m; };
+let xiaoLed, motorDisc;
+const protoLabels = [];
+{
+  const BW = 82.6, BD = 54.6, BH = 9.5, P = 2.54;
+  box(BW, BH, BD, matte(0xE9E8E3, 0.7), 0, BH / 2, 0);
+  const t = document.createElement('canvas'); t.width = 1652; t.height = 1092; const c = t.getContext('2d'); const s = 20; // px per mm
+  c.fillStyle = '#ECEBE6'; c.fillRect(0, 0, t.width, t.height);
+  const hole = (x, z) => { c.fillStyle = '#3B3B3B'; c.fillRect((x + BW/2) * s - 9, (z + BD/2) * s - 9, 18, 18); };
+  for (let i = 0; i < 30; i++) { const x = -36.83 + i * P;
+    for (let k = 0; k < 5; k++) { hole(x, -(3.81 + k * P)); hole(x, 3.81 + k * P); } }
+  for (let i = 0; i < 25; i++) { const x = -33.0 + i * P * 1.1; for (const z of [-24.13, -21.59, 21.59, 24.13]) hole(x, z); }
+  c.fillStyle = '#D9D8D2'; c.fillRect(0, (BD/2 - 1.3) * s, t.width, 2.6 * s);
+  c.fillStyle = '#C8372D'; c.fillRect(30, (BD/2 - 26.2) * s, t.width - 60, 5); c.fillRect(30, (BD/2 + 19.6) * s, t.width - 60, 5);
+  c.fillStyle = '#2F5DA8'; c.fillRect(30, (BD/2 - 19.6) * s, t.width - 60, 5); c.fillRect(30, (BD/2 + 26.2) * s, t.width - 60, 5);
+  const tex = new THREE.CanvasTexture(t); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(BW, BD), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
+  top.rotation.x = -Math.PI / 2; top.position.y = BH + 0.02; top.receiveShadow = true; bb.add(top);
+
+  // Seeed XIAO nRF52840 Sense — 21 × 17.5 mm, straddling the channel on pin headers
+  const xiao = new THREE.Group(); xiao.position.set(-22, 0, 1.27); bb.add(xiao);
+  const pcbBlue = matte(0x1D3F2B, 0.55, 0.1), black = matte(0x111214, 0.6), tin = matte(0xBFC3C8, 0.35, 0.8);
+  const xb = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; xiao.add(o); return o; };
+  xb(21, 1.2, 17.5, pcbBlue, 0, BH + 2.5 + 0.6, 0);
+  xb(17.8, 2.5, 2.5, black, 0, BH + 1.25, -7.62); xb(17.8, 2.5, 2.5, black, 0, BH + 1.25, 7.62);
+  xb(11.5, 1.8, 10, tin, 2, BH + 3.7 + 0.9, 0);                       // RF shield can
+  xb(7.3, 3.2, 8.9, tin, -9.2, BH + 3.7 + 1.6, 0);                    // USB-C
+  xb(3.5, 1.0, 2.6, tin, 7.5, BH + 3.7 + 0.5, 5.5);                   // PDM microphone
+  xiaoLed = xb(1.2, 0.6, 0.8, new THREE.MeshStandardMaterial({ color: 0x223344, emissive: 0x2D7DFF, emissiveIntensity: 0 }), -5, BH + 3.7 + 0.3, -6.5);
+  for (let i = 0; i < 7; i++) for (const z of [-7.62, 7.62]) xb(1.6, 0.2, 1.6, matte(0xC9A961, 0.3, 0.9), -7.62 + i * P, BH + 3.75, z);
+
+  // Adafruit DRV2605L breakout — 25.8 × 17.8 mm, header in row a, overhanging the edge
+  const drv = new THREE.Group(); drv.position.set(18, 0, -21.4); bb.add(drv);
+  const db = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; drv.add(o); return o; };
+  db(25.8, 1.6, 17.8, matte(0x1F3550, 0.5, 0.1), 0, BH + 2.5 + 0.8, 0);
+  db(15.3, 2.5, 2.5, black, 0, BH + 1.25, 7.43);
+  db(3, 0.9, 3, black, 0, BH + 4.1 + 0.45, -1);
+  db(6, 3, 4.3, matte(0xE6E1D3, 0.6), -9.2, BH + 4.1 + 1.5, -3); db(6, 3, 4.3, matte(0xE6E1D3, 0.6), 9.2, BH + 4.1 + 1.5, -3);
+  for (let i = 0; i < 2; i++) db(2.2, 0.2, 2.2, matte(0xC9A961, 0.3, 0.9), 10.5, BH + 4.15, -6 + i * 3);
+
+  // Jumper wires XIAO → DRV2605L: 3V3, GND, SDA, SCL
+  const wire = (pts, color, r = 0.5) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 40, r, 10), matte(color, 0.45));
+    m.castShadow = true; bb.add(m); return m; };
+  [[0xD23A2E, -29.62, 11.65], [0x18191B, -27.08, 14.19], [0xE7C23A, -24.54, 16.73], [0x2F6BD8, -22.0, 19.27]].forEach(([col, xa, xd], i) => {
+    wire([[xa, BH, -11.43], [xa, BH + 3, -11.43], [(xa + xd) / 2, BH + 9 + i, -10.2 - i * 0.4], [xd, BH + 3, -8.89], [xd, BH, -8.89]], col); });
+
+  // Coin ERM motor — Ø10 × 2.7 mm, on the table, wired to the driver's motor pads
+  motorDisc = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 2.7, 48), tin); motorDisc.position.set(52, 1.35, -40); motorDisc.castShadow = true; bb.add(motorDisc);
+  wire([[28.5, BH + 4.2, -27.4], [36, 8, -34], [46, 2, -38], [50, 1.5, -39]], 0xD23A2E, 0.3);
+  wire([[28.5, BH + 4.2, -24.4], [38, 7, -31], [47, 2, -36.5], [51, 1.5, -37.5]], 0x2F6BD8, 0.3);
+
+  // 500 mAh LiPo — 29 × 36 × 4.75 mm, not connected yet
+  const lipo = new THREE.Mesh(new THREE.BoxGeometry(29, 4.75, 36), new THREE.MeshPhysicalMaterial({ color: 0xBFC2C7, metalness: 0.75, roughness: 0.45 }));
+  lipo.position.set(68, 2.375, 18); lipo.castShadow = true; bb.add(lipo);
+  wire([[60, 2.4, 0], [56, 2.4, -6], [50, 1.4, -10], [44, 1.4, -12]], 0xD23A2E, 0.35);
+  wire([[62, 2.4, 0], [59, 2.4, -7], [53, 1.4, -11], [45, 1.4, -14]], 0x18191B, 0.35);
+  box(6, 4.5, 7, matte(0xEDEAE0, 0.6), 41, 2.25, -13.5);              // JST plug, hanging free
+
+  // COLMI R02 — 2.7 mm thick, 19.8 mm inside (size 10), standing in front: the tap input
+  const prof = [new THREE.Vector2(9.9, -3.6), new THREE.Vector2(12.6, -3.6), new THREE.Vector2(12.6, 3.6), new THREE.Vector2(9.9, 3.6), new THREE.Vector2(9.9, -3.6)];
+  const colmi = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshPhysicalMaterial({ color: 0x1A1B1E, metalness: 0.7, roughness: 0.28 }));
+  colmi.rotation.x = Math.PI / 2; colmi.position.set(-20, 12.6, 44); colmi.castShadow = true; bb.add(colmi);
+  bb.userData.colmiTop = new THREE.Vector3(-20, 25.4, 44);
+
+  protoLabels.push(label('XIAO nRF52840 Sense<small>Bluetooth + buzz control · 21 × 17.5 mm</small>', xiao, -14, BH + 16, -2),
+    label('DRV2605L haptic driver<small>25.8 × 17.8 mm</small>', drv, -6, BH + 22, -14),
+    label('Coin vibration motor<small>Ø10 × 2.7 mm</small>', motorDisc, 22, 6, -6),
+    label('500 mAh LiPo<small>powers the XIAO</small>', lipo, 10, 8, 22),
+    label('COLMI R02<small>tap input over Bluetooth</small>', colmi, -6, 26, 0));
+}
+for (const l of protoLabels) l.element.style.opacity = 0;
+const ringLabel = label('JALI · looks-like model<small>sterling silver</small>', ringGroup, 0, 30, 0); ringLabel.element.style.opacity = 0;
+const phoneLabel = label('iPhone · JALI app<small>mic, transcription, AI</small>', phone, 0, 14, -60); phoneLabel.element.style.opacity = 0;
+
+// ── Touch sensor indicator: the touch area under the dome ──────────────
+const touchZone = new THREE.Mesh(new THREE.RingGeometry(5.4, 5.9, 64), new THREE.MeshBasicMaterial({ color: 0xC9A961, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+touchZone.rotation.x = -Math.PI / 2; touchZone.position.set(0, 30.6, 0); scene.add(touchZone);
+const tzLabel = (() => { const d = document.createElement('div'); d.className = 'lbl'; d.innerHTML = 'Touch sensor<small>under the dome: tap here</small>';
+  const o = new CSS2DObject(d); o.center.set(1.1, 0.5); o.position.set(-6.5, 0, 0); touchZone.add(o); return o; })();
+function setTouchZone(a) { touchZone.visible = a > 0.01; touchZone.material.opacity = a; tzLabel.element.style.opacity = a > 0.01 ? Math.min(1, a * 1.4) : 0; }
+
+// ── The interaction sequence (τ = seconds since the first tap begins) ───
+const SEQ = { tap1: 0.9, tap2: 1.35, pulse1: 1.6, proc: 5.2, done: 7.0, wake: 7.6, add0: 8.3, add1: 9.1, sleep: 12.0, end: 13.0 };
+function stateAt(t) {
+  if (t < SEQ.tap1 - 0.15) return 'Idle'; if (t < SEQ.pulse1) return 'Double-tap'; if (t < SEQ.proc) return 'Listening';
+  if (t < SEQ.done) return 'Processing'; if (t < SEQ.end) return 'Done'; return 'Idle';
+}
+function flowAt(t) {
+  const f = new Set(); if (t >= SEQ.tap1 - 0.15 && t < SEQ.pulse1) f.add('tap');
+  if (t >= SEQ.pulse1 && t < SEQ.proc) f.add('listen');
+  if ((t >= SEQ.pulse1 && t < SEQ.pulse1 + 0.7) || (t >= SEQ.done && t < SEQ.done + 0.9)) f.add('buzz');
+  if (t >= SEQ.proc && t < SEQ.done) f.add('phone'); if (t >= SEQ.done && t < SEQ.end) f.add('list'); return f;
+}
+function fingerLift(t) {                                   // mm above contact over the tap phase
+  if (t < 0 || t > 2.5) return null;
+  if (t < 0.7) return 200 - 186 * ease(t / 0.7);
+  if (t < 0.9) return 14 * (1 - ease((t - 0.7) / 0.2));
+  if (t < 1.12) return 7 * ease((t - 0.9) / 0.22);
+  if (t < 1.35) return 7 * (1 - ease((t - 1.12) / 0.23));
+  if (t < 1.65) return 12 * ease((t - 1.35) / 0.3);
+  return 12 + 188 * ease((t - 1.65) / 0.85);
+}
+
+// ── Camera keys ────────────────────────────────────────────────────────
+const V = (p, t) => ({ p: new THREE.Vector3(...p), t: new THREE.Vector3(...t) });
+const FILM_LEN = 26, FILM_SEQ = 5;
+const K = { wide: V([215, 118, 262], [-34, 8, -12]), tap: V([150, 46, 84], [0, 24, 6]), voice: V([156, 62, 150], [-12, 36, 26]),
+  voice2: V([150, 58, 158], [-12, 35, 25]), felt: V([118, 48, 122], [0, 16, 16]), phone: V([-24, 330, 330], [-96, 0, 22]), phone2: V([-18, 322, 340], [-92, 0, 20]) };
+const FILM = [[0, K.wide], [4.4, K.tap], [6.2, K.tap], [7.2, K.voice], [10.2, K.voice2], [11.6, K.felt], [12.5, K.felt], [13.8, K.phone], [18, K.phone2], [26, K.wide]];
+const VIEWS = { try: V([146, 54, 122], [0, 18, 10]), haptics: V([118, 50, 130], [0, 16, 18]), inside: V([124, 58, 160], [0, 22, 0]), proto: V([36, 430, 610], [8, 2, 10]), bench: V([272, 112, 118], [120, 6, -10]) };
+function filmCam(t) {
+  for (let i = 0; i < FILM.length - 1; i++) { const [ta, a] = FILM[i], [tb, b] = FILM[i + 1];
+    if (t >= ta && t <= tb) { const k = ease((t - ta) / (tb - ta)); return { p: a.p.clone().lerp(b.p, k), t: a.t.clone().lerp(b.t, k) }; } }
+  return FILM[0][1];
+}
+let tween = null;
+function flyTo(v, dur = 1.6) { tween = { p0: camera.position.clone(), t0: controls.target.clone(), v, s: performance.now() / 1000, dur }; }
+
+// ── Modes and UI ───────────────────────────────────────────────────────
+let mode = 'film', seqStart = -1e9, filmClock = 0, userOrbit = false, lastT = performance.now() / 1000;
+let explodeAnim = null, curExplode = 0, hapticWord = null, hapticStart = -1e9;
+const tryTaps = [];                                        // [time, point] for taps made by the visitor
+const fingerTarget = new THREE.Vector3();
+const meter = $('#meter'); for (let i = 0; i < 9; i++) meter.appendChild(document.createElement('i'));
+const vocab = $('#vocab');
+vocab.innerHTML = Object.entries(WORDS).map(([k, w]) => `<button type="button" data-w="${k}"><b>${w.name}</b><span>${w.how} · waveform ${w.id}</span><em>${w.note}</em></button>`).join('');
+function playWord(k) { hapticWord = k; hapticStart = performance.now() / 1000; for (const b of vocab.children) b.classList.toggle('on', b.dataset.w === k); }
+for (const b of vocab.children) b.addEventListener('click', () => playWord(b.dataset.w));
+function setMode(m) {
+  mode = m; history.replaceState(null, '', '#' + (m === 'proto' ? 'prototype' : m));
+  for (const b of document.querySelectorAll('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+  for (const id of ['film', 'try', 'haptics', 'inside', 'proto']) $('#p-' + id).hidden = id !== m;
+  bb.visible = m === 'proto'; hand.visible = m !== 'inside';
+  for (const l of protoLabels) l.element.style.opacity = m === 'proto' ? 1 : 0;
+  ringLabel.element.style.opacity = phoneLabel.element.style.opacity = m === 'proto' ? 1 : 0;
+  if (m !== 'inside') { curExplode = 0; $('#explode').value = 0; setExplode(0); explodeAnim = null; }
+  seqStart = -1e9; userOrbit = false; finger.visible = false; hapticWord = null; tryTaps.length = 0;
+  if (typeof endSteps === 'function') { endSteps(); $('#info').hidden = true; for (const [l] of clickLabels) l.element.style.pointerEvents = m === 'proto' ? 'auto' : 'none'; for (const k in ARCS) setArc(k, null, null, 0, null); }
+  if (m === 'haptics') setTimeout(() => { if (mode === 'haptics' && !hapticWord) playWord('heard'); }, 900);
+  if (m === 'film') { filmClock = 0; tween = null; } else flyTo(VIEWS[m]);
+}
+for (const b of document.querySelectorAll('.modes button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+controls.addEventListener('start', () => { userOrbit = true; tween = null; });
+$('#explode').addEventListener('input', (e) => { explodeAnim = null; curExplode = +e.target.value; setExplode(curExplode); });
+$('#playExplode').addEventListener('click', () => { const from = curExplode > 0.95 ? 0 : curExplode; explodeAnim = { from, to: 1, s: performance.now() / 1000, dur: 3.2 * (1 - from) }; });
+$('#runProto').addEventListener('click', () => { endSteps(); $('#info').hidden = true; flyTo(VIEWS.proto, 1); seqStart = performance.now() / 1000; });
+
+// Try it: two taps on the ring within 400 ms (or Space)
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let lastTap = -1, downXY = null;
+function tapRing(point) {
+  const now = performance.now() / 1000;
+  tryTaps.push([now, (point || DOME).clone()]); if (tryTaps.length > 2) tryTaps.shift();
+  if (now - lastTap < 0.4) { lastTap = -1; seqStart = now - SEQ.pulse1 + 0.05; $('#hint').style.opacity = 0; }
+  else { lastTap = now; $('#hint').style.opacity = 1; setTimeout(() => { if (lastTap > 0 && performance.now() / 1000 - lastTap >= 0.4) $('#hint').style.opacity = 0; }, 450); }
+}
+renderer.domElement.addEventListener('pointerdown', (e) => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!ringModel || !downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (mode === 'proto') { for (const h of ray.intersectObjects([bb, phone, ringGroup], true)) { const k = findPart(h.object); if (k) { showInfo(k); break; } } return; }
+  if (mode !== 'try') return;
+  const hit = ray.intersectObject(ringModel, true)[0]; if (hit) tapRing(hit.point);
+});
+addEventListener('keydown', (e) => { if (e.code === 'Space' && mode === 'try' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); tapRing(); setTimeout(() => tapRing(), 180); } });
+
+// ── Haptic score lane ──────────────────────────────────────────────────
+const lane = $('#lane'), lc = lane.getContext('2d'); let laneKey = '';
+function drawLane(word, age) {
+  const k = (word || '-') + '|' + (age === null ? '-' : age.toFixed(2)); if (k === laneKey) return; laneKey = k;
+  const W = lane.width, H = lane.height, span = 1.2, x = (t) => 8 + (t / span) * (W - 16);
+  lc.clearRect(0, 0, W, H); lc.strokeStyle = '#2A2A2E'; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(8, H - 10); lc.lineTo(W - 8, H - 10); lc.stroke();
+  if (!word) { $('#scoreWord').innerHTML = '<b>nothing</b> · quiet'; return; }
+  const w = WORDS[word]; $('#scoreWord').innerHTML = `<b>${w.name}</b> · ${w.how} · #${w.id}`;
+  for (const [s, d, a] of w.p) { const on = age >= s && age <= s + d, past = age > s + d;
+    lc.fillStyle = on ? '#C9A961' : past ? 'rgba(201,169,97,.45)' : 'rgba(230,231,234,.22)';
+    const h = (H - 22) * a; lc.beginPath(); lc.roundRect(x(s), H - 10 - h, Math.max(6, x(s + d) - x(s)), h, 4); lc.fill(); }
+  if (age !== null && age <= span) { lc.fillStyle = '#E6E7EA'; lc.fillRect(x(age) - 1, 4, 2, H - 14); }
+}
+
+// ── Prototype: what each part does (from the hardware document, in plain words) ─
+const PARTS = {
+  colmi: { t: 'COLMI R02 smart ring', s: 'Store-bought ring · motion sensor · Bluetooth', b: 'Used only as the tap sensor. Its motion sensor feels your double-tap and sends a Bluetooth message to the phone.', f: 'A touch sensor under the silver dome replaces it.' },
+  phone: { t: 'iPhone · JALI app', s: 'Built in Xcode', b: 'The brain of the prototype. It opens the mic, turns your words into text (Whisper), works out what you meant (Claude), adds it to the list, then tells the XIAO which buzz to play.', f: 'Same job, with the speech and AI models running on the phone itself to cut the wait.' },
+  xiao:  { t: 'Seeed XIAO nRF52840 Sense', s: '21 × 17.5 mm · Bluetooth 5', b: 'A thumb-sized board. It waits for a Bluetooth message from the phone carrying a buzz number, then hands that number to the haptic driver.', f: 'Redrawn as a tiny custom board that fits inside the ring.' },
+  drv:   { t: 'DRV2605L haptic driver', s: '25.8 × 17.8 mm · 123 built-in buzzes', b: 'Turns a buzz number (1, 14, 47…) into the exact pattern of power that drives the motor. It listens to the XIAO over two wires, SDA and SCL (I²C).', f: 'Kept, on the custom board.' },
+  motor: { t: 'Coin vibration motor', s: 'Ø10 × 2.7 mm · ERM (a spinning weight)', b: 'A tiny off-centre weight that spins. This is the buzz you feel.', f: 'Swapped for a small linear motor (LRA) for crisper patterns that are easier to tell apart.' },
+  lipo:  { t: '500 mAh LiPo battery', s: '29 × 36 × 4.75 mm · 3.7 V', b: "Powers the XIAO through its battery connector. Plug in USB-C to charge it.", f: 'Shrunk to a 30–50 mAh cell inside the cylinder.' },
+  ring:  { t: 'JALI ring · looks-like model', s: 'Sterling silver gris-gris · Senegambian amulet form', b: 'A gris-gris: a sealed West African amulet case, here holding the listener. It shows the object all of this is heading for. It has no electronics yet: the breadboard is how the interaction is proven today.', f: 'Next build: a resin print of this shell holding the parts, then cast in silver.' },
+};
+const partObj = { xiao: protoLabels[0].parent, drv: protoLabels[1].parent, motor: protoLabels[2].parent, lipo: protoLabels[3].parent, colmi: protoLabels[4].parent, phone, ring: ringGroup };
+for (const k of ['xiao', 'drv', 'motor', 'lipo', 'colmi', 'phone']) partObj[k].traverse((c) => { c.userData.part = k; });
+const clickLabels = [[protoLabels[0], 'xiao'], [protoLabels[1], 'drv'], [protoLabels[2], 'motor'], [protoLabels[3], 'lipo'], [protoLabels[4], 'colmi'], [ringLabel, 'ring'], [phoneLabel, 'phone']];
+clickLabels.forEach(([l, k]) => { l.element.classList.add('click'); l.element.style.pointerEvents = 'none'; l.element.addEventListener('click', () => showInfo(k)); });
+function findPart(o) { while (o) { if (o.userData.part) return o.userData.part; if (o === ringGroup) return 'ring'; o = o.parent; } return null; }
+const halos = new THREE.Group(); scene.add(halos);
+function setHalos(keys) {
+  halos.clear();
+  scene.updateMatrixWorld(true);
+  for (const k of keys) { const o = partObj[k]; if (!o) continue; const b = new THREE.Box3().setFromObject(o, true).expandByScalar(2.5);
+    const h = new THREE.Box3Helper(b, 0xC9A961); h.material.toneMapped = false; halos.add(h); }
+}
+function showInfo(k) {
+  const d = PARTS[k]; if (!d) return;
+  $('#infoT').textContent = d.t; $('#infoS').textContent = d.s; $('#infoB').textContent = d.b;
+  const f = $('#infoF'); f.textContent = ''; const b = document.createElement('b'); b.textContent = 'In the final ring: '; f.append(b, d.f);
+  $('#info').hidden = false; setHalos([k]);
+}
+function togglePanel(id, btn, other, otherBtn) { const el = $(id); el.hidden = !el.hidden; $(btn).setAttribute('aria-expanded', String(!el.hidden)); if (!el.hidden) { $(other).hidden = true; $(otherBtn).setAttribute('aria-expanded', 'false'); } }
+$('#whyBtn').addEventListener('click', () => togglePanel('#story', '#whyBtn', '#credits', '#credBtn'));
+$('#credBtn').addEventListener('click', () => togglePanel('#credits', '#credBtn', '#story', '#whyBtn'));
+$('#credX').addEventListener('click', () => { $('#credits').hidden = true; $('#credBtn').setAttribute('aria-expanded', 'false'); });
+$('#storyX').addEventListener('click', () => { $('#story').hidden = true; $('#whyBtn').setAttribute('aria-expanded', 'false'); });
+$('#infoX').addEventListener('click', () => { $('#info').hidden = true; setHalos(stepIdx >= 0 ? STEPS[stepIdx].h : []); });
+
+// Signals travelling between parts: Bluetooth arcs and the two-wire link
+const ARCS = {};
+function makeArc(k, r) {
+  const line = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xC9A961, dashSize: 4, gapSize: 4, transparent: true, opacity: 0.6, toneMapped: false }));
+  const dots = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: 0xE2C88A, transparent: true, toneMapped: false })); m.visible = false; scene.add(m); return m; });
+  line.visible = false; scene.add(line); ARCS[k] = { line, dots, curve: null };
+}
+function setArc(k, a, b, h, prog) {
+  const A = ARCS[k];
+  if (prog === null) { A.line.visible = false; A.dots.forEach((d) => { d.visible = false; }); return; }
+  if (!A.curve) { const mid = a.clone().lerp(b, 0.5); mid.y += h; A.curve = new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone());
+    A.line.geometry.setFromPoints(A.curve.getPoints(64)); A.line.computeLineDistances(); }
+  A.line.visible = true;
+  A.dots.forEach((d, i) => { const t = prog - i * 0.07; d.visible = t >= 0 && t <= 1; if (d.visible) { d.position.copy(A.curve.getPoint(t)); d.material.opacity = 1 - i * 0.3; d.scale.setScalar(1 - i * 0.22); } });
+}
+makeArc('tap', 3.2); makeArc('ble', 3.2); makeArc('i2c', 1.8); makeArc('motor', 1.8);
+const PT_PHONE = phone.localToWorld(new THREE.Vector3(0, PT + 1, PH / 2 - 12));
+const PT_COLMI = bb.userData.colmiTop.clone().add(bb.position);
+const PT_XIAO = bb.position.clone().add(new THREE.Vector3(-22, 15, 1.27));
+const PT_DRV = bb.position.clone().add(new THREE.Vector3(18, 15, -21.4));
+const PT_MOTOR = bb.position.clone().add(new THREE.Vector3(52, 3, -40));
+const ARC_PTS = { tap: [PT_COLMI, PT_PHONE, 70], ble: [PT_PHONE, PT_XIAO, 95], i2c: [PT_XIAO, PT_DRV, 12], motor: [PT_DRV, PT_MOTOR, 10] };
+const RUN_ARCS = [['tap', 0.95, 1.38], ['ble', 1.38, 1.5], ['i2c', 1.5, 1.56], ['motor', 1.56, 1.6], ['ble', 6.45, 6.75], ['i2c', 6.75, 6.9], ['motor', 6.9, 7.0]];
+const STEPS = [
+  { f: ['tap'], n: 'Tap tap', b: "The COLMI ring's motion sensor feels the double-tap and sends a Bluetooth message to the phone.", tm: 'About 10–50 milliseconds', loop: [0.3, 2.2], arcs: [['tap', 0.95, 1.8]], h: ['colmi', 'phone'], cam: 'proto' },
+  { f: ['listen', 'buzz'], n: 'Listen', b: 'The phone opens its mic and asks the XIAO to play one short click: “heard you.” You speak.', tm: 'As long as you talk', loop: [1.2, 4.9], arcs: [['ble', 1.2, 1.45], ['i2c', 1.45, 1.54], ['motor', 1.54, 1.6]], h: ['phone', 'xiao'], cam: 'proto' },
+  { f: ['phone'], n: 'Transcribe', b: 'Whisper turns your words into text: “Add oat milk.”', tm: 'About 0.5–2 seconds', loop: [5.2, 6.4], arcs: [], h: ['phone'], cam: 'proto' },
+  { f: ['phone'], n: 'Understand', b: 'Claude works out what you meant and adds oat milk to the grocery list.', tm: 'About 0.3–1 second', loop: [5.6, 6.95], arcs: [], h: ['phone'], cam: 'proto' },
+  { f: ['buzz'], n: 'Send the buzz', b: 'The phone sends a number, 14, to the XIAO over Bluetooth. The XIAO hands it to the haptic driver over two wires.', tm: 'About 10–50 milliseconds', loop: [5.4, 6.98], arcs: [['ble', 5.5, 6.2], ['i2c', 6.2, 6.6], ['motor', 6.6, 6.95]], h: ['xiao', 'drv'], cam: 'bench' },
+  { f: ['buzz', 'list'], n: 'Buzz', b: 'The driver spins the motor in a double click, waveform 14. You feel “done.” The phone never left your pocket.', tm: 'Under 5 milliseconds to fire · whole loop about 1–4 seconds, not counting speaking', loop: [6.9, 9.8], arcs: [], h: ['drv', 'motor'], cam: 'bench' },
+];
+let stepIdx = -1, stepStart = 0;
+function setStep(i) {
+  stepIdx = Math.max(0, Math.min(STEPS.length - 1, i)); stepStart = performance.now() / 1000; seqStart = -1e9;
+  const S = STEPS[stepIdx]; const t = $('#stepTxt'); t.hidden = false;
+  t.innerHTML = `<b>Step ${stepIdx + 1} of ${STEPS.length} · ${S.n}.</b> ${S.b}<small>${S.tm}</small>`;
+  $('#stepGo').textContent = stepIdx === STEPS.length - 1 ? 'Start again' : 'Next step';
+  $('#info').hidden = true; setHalos(S.h); flyTo(S.cam === 'bench' ? VIEWS.bench : VIEWS.proto, 1.2);
+}
+$('#stepGo').addEventListener('click', () => setStep(stepIdx < 0 || stepIdx === STEPS.length - 1 ? 0 : stepIdx + 1));
+$('#stepNext').addEventListener('click', () => setStep(stepIdx + 1));
+$('#stepPrev').addEventListener('click', () => setStep(stepIdx - 1));
+function endSteps() { stepIdx = -1; $('#stepTxt').hidden = true; $('#stepGo').textContent = 'How it works, step by step'; setHalos([]); }
+
+// ── Frame ──────────────────────────────────────────────────────────────
+const DOME = new THREE.Vector3(0, 33.2, 0), MIC = new THREE.Vector3();
+let shownState = '', shownFlow = '';
+function frame() {
+  const now = STILL ? +(qs.get('t') || 0) : performance.now() / 1000, dt = Math.min(0.1, now - lastT); lastT = now;
+  RIP.uTime.value = now;
+  let tau = now - seqStart;
+  if (mode === 'film') {
+    filmClock = STILL ? +(qs.get('t') || 0) : (filmClock + dt) % FILM_LEN;
+    tau = filmClock - FILM_SEQ;
+    if (!userOrbit) { const c = RM ? filmCam(tau > SEQ.done ? 15 : 8) : filmCam(filmClock); camera.position.copy(c.p); controls.target.copy(c.t); }
+  }
+  if (mode === 'proto' && stepIdx >= 0) { const S = STEPS[stepIdx]; tau = S.loop[0] + ((now - stepStart) % (S.loop[1] - S.loop[0])); }
+  const seqOn = mode === 'film' || mode === 'try' || mode === 'proto';
+  if (!seqOn) tau = -1e9;
+  // which haptic words are playing
+  const base = now - tau, words = [];
+  if (tau >= SEQ.pulse1) words.push(['heard', base + SEQ.pulse1]);
+  if (tau >= SEQ.done) words.push(['done', base + SEQ.done]);
+  if (mode === 'haptics' && hapticWord) words.push([hapticWord, hapticStart]);
+  const pulses = []; for (const [k, t0] of words) for (const [s, d, a] of WORDS[k].p) pulses.push([t0 + s, d, a]);
+  const recent = pulses.filter((p) => now - p[0] < 2.6).slice(-MAXP);
+  RIP.uP.value.forEach((v, i) => { const p = recent[i]; if (p) v.set(p[0], p[2], 1 + p[1] / 0.3, 1 / (1 + p[1] / 0.5)); else v.set(-99, 0, 1, 1); });
+  let amp = 0; for (const [t0, d, a] of pulses) if (now >= t0 && now < t0 + d) amp = Math.max(amp, a);
+  ringGroup.position.set(amp && !RM ? (Math.random() - 0.5) * 0.1 * amp : 0, RING_Y, amp && !RM ? (Math.random() - 0.5) * 0.1 * amp : 0);
+  if (motorDisc) motorDisc.position.set(52 + (amp ? (Math.random() - 0.5) * 0.6 : 0), 1.35, -40 + (amp ? (Math.random() - 0.5) * 0.6 : 0));
+  if (xiaoLed) xiaoLed.material.emissiveIntensity = (tau >= SEQ.pulse1 && tau < SEQ.proc) ? 1.5 + Math.sin(tau * 9) : 0;
+  const cur = words.filter(([, t0]) => now >= t0 && now - t0 < 2.6).pop();
+  drawLane(cur ? cur[0] : null, cur ? now - cur[1] : null);
+  // the tap: fingertip, markers and the touch area
+  const lift = fingerLift(tau), target = mode === 'proto' ? fingerTarget.copy(bb.userData.colmiTop).add(bb.position) : fingerTarget.copy(DOME);
+  if ((mode === 'film' || mode === 'proto') && lift !== null) { finger.visible = true; placeFinger(target, lift); } else finger.visible = false;
+  if (mode === 'try') { tryTaps.forEach(([t, p], i) => showTapMark(i, p, now - t)); for (let i = tryTaps.length; i < 2; i++) showTapMark(i, null, null); }
+  else if (mode === 'film' || mode === 'proto') { showTapMark(0, target, tau - SEQ.tap1); showTapMark(1, target, tau - SEQ.tap2); }
+  else { showTapMark(0, null, null); showTapMark(1, null, null); }
+  let tz = 0;
+  if (mode === 'try') tz = tau > -0.5 && tau < SEQ.end ? 0.25 : 0.7;
+  else if (mode === 'film') tz = tau > -0.6 && tau < SEQ.pulse1 + 0.4 ? 0.9 : 0;
+  else if (mode === 'haptics') tz = 0;
+  const flash = [SEQ.tap1, SEQ.tap2].some((t) => tau >= t && tau < t + 0.25) || tryTaps.some(([t]) => now - t < 0.25);
+  setTouchZone(Math.min(1, tz + (flash ? 0.6 : 0)));
+  // speech: flows into the rim (or the XIAO's microphone on the breadboard)
+  const ts = tau - SEQ.pulse1, speaking = seqOn && ts > 0 && ts < SEQ.proc - SEQ.pulse1;
+  updateSpeech(now, speaking ? ts : null, mode === 'proto' ? PT_PHONE : null);
+  for (const k in ARCS) {
+    let prog = null;
+    if (mode === 'proto') for (const [ak, a, b] of (stepIdx >= 0 ? STEPS[stepIdx].arcs : RUN_ARCS)) if (ak === k && tau >= a && tau <= b) prog = (tau - a) / (b - a);
+    const [pa, pb, ph] = ARC_PTS[k]; setArc(k, pa, pb, ph, prog);
+  }
+  // phone
+  const on = tau < SEQ.wake ? 0 : tau < SEQ.wake + 0.4 ? (tau - SEQ.wake) / 0.4 : tau < SEQ.sleep ? 1 : tau < SEQ.end ? 1 - (tau - SEQ.sleep) / (SEQ.end - SEQ.sleep) : 0;
+  const added = tau < SEQ.add0 ? 0 : Math.min(1, (tau - SEQ.add0) / (SEQ.add1 - SEQ.add0));
+  drawScreen(Math.max(0, on), added);
+  // captions, steps, flow
+  const st = seqOn ? stateAt(tau) : 'Idle';
+  const taps = (tau >= SEQ.tap1 ? 1 : 0) + (tau >= SEQ.tap2 ? 1 : 0);
+  const capKey = st + taps + mode;
+  if (capKey !== shownState) { shownState = capKey;
+    for (const li of document.querySelectorAll('#steps li')) li.classList.toggle('on', li.dataset.s === st);
+    $('#capState').innerHTML = st === 'Double-tap' ? `Double-tap <span class="dots"><i class="${taps > 0 ? 'on' : ''}"></i><i class="${taps > 1 ? 'on' : ''}"></i></span>`
+      : ({ Idle: mode === 'try' ? 'Idle · double-tap the touch sensor' : mode === 'haptics' ? 'Choose a word to feel it on the ring' : 'Idle', Listening: 'Listening · one pulse said “heard you”', Processing: 'Processing on your phone', Done: 'Done · two pulses, added to the list' })[st]; }
+  const showSpeech = speaking && ts > 0.5 && ts < 3.3;
+  $('#speech').style.opacity = showSpeech ? 1 : 0;
+  if (showSpeech || speaking) { const e = voiceEnv(ts); [...meter.children].forEach((b, i) => { b.style.height = (4 + 30 * e * (0.45 + 0.55 * Math.abs(Math.sin(now * 13 + i * 1.7)))) + 'px'; });
+    [...$('#words').children].forEach((w, i) => w.classList.toggle('on', ts >= WORDS_T[i][0])); }
+  $('#trans').style.opacity = (seqOn && tau >= SEQ.proc && tau < SEQ.done + 1.2) ? 1 : 0;
+  const fset = (mode === 'proto' && stepIdx >= 0) ? new Set(STEPS[stepIdx].f) : flowAt(tau); const fl = [...fset].join() + stepIdx; if (fl !== shownFlow) { shownFlow = fl; const f = fset; for (const li of document.querySelectorAll('[data-flow] li')) li.classList.toggle('on', f.has(li.dataset.f)); }
+  // breakdown animation
+  if (explodeAnim) { const k = Math.min(1, (now - explodeAnim.s) / Math.max(0.01, explodeAnim.dur)); curExplode = explodeAnim.from + (explodeAnim.to - explodeAnim.from) * k; $('#explode').value = curExplode; setExplode(curExplode); if (k >= 1) explodeAnim = null; }
+  // camera tween
+  if (tween) { const k = ease((performance.now() / 1000 - tween.s) / tween.dur); camera.position.lerpVectors(tween.p0, tween.v.p, k); controls.target.lerpVectors(tween.t0, tween.v.t, k); if (k >= 1) tween = null; }
+  controls.update();
+  renderer.render(scene, camera); labelR.render(scene, camera);
+}
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); labelR.setSize(innerWidth, innerHeight); });
+
+// ── Load ───────────────────────────────────────────────────────────────
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+Promise.all([document.fonts.load('400 76px "Instrument Serif"'), document.fonts.load('600 38px "Inter Tight"'), document.fonts.load('400 26px "Inter Tight"')]).catch(() => {});
+const onRing = async (gltf) => {
+  ringModel = gltf.scene; ringModel.scale.setScalar(10);
+  ringModel.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+    if (/^Tube/.test(o.name)) { o.material = silverCasing; o.userData.y0 = o.position.y; casing.push(o); } else o.material = /Band_Inner/.test(o.name) ? silverInner : silverOuter; });
+  ringGroup.add(ringModel);
+  try { await document.fonts.ready; } catch {}
+  lastScr = ''; drawScreen(0, 0);
+  const h = (location.hash || '').slice(1);
+  setMode({ try: 'try', haptics: 'haptics', inside: 'inside', prototype: 'proto' }[h] || 'film');
+  if (STILL) {
+    if (qs.get('mode')) setMode(qs.get('mode'));
+    if (qs.get('explode')) setExplode(+qs.get('explode'));
+    if (qs.get('seq')) seqStart = +(qs.get('t') || 0) - +qs.get('seq');
+    if (qs.get('word')) { hapticWord = qs.get('word'); hapticStart = +(qs.get('t') || 0) - +(qs.get('wage') || 0.1); }
+    if (qs.get('step')) { setStep(+qs.get('step')); stepStart = +(qs.get('t') || 0) - +(qs.get('sage') || 0.5); }
+    if (qs.get('info')) showInfo(qs.get('info'));
+    if (qs.get('story')) $('#story').hidden = false;
+    if (qs.get('credits')) $('#credits').hidden = false;
+    if (qs.get('cam')) { const v = VIEWS[qs.get('cam')]; camera.position.copy(v.p); controls.target.copy(v.t); tween = null; }
+    frame(); window.__ready = true; $('#loader').style.display = 'none'; return;
+  }
+  $('#loader').style.opacity = 0; setTimeout(() => $('#loader').remove(), 700);
+  renderer.setAnimationLoop(frame);
+};
+const fail = (err) => { $('#loadTxt').textContent = 'The ring model could not load. Refresh to try again.'; console.error(err); };
+(async () => {
+  try {
+    const res = await fetch('./ring.glb'); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      $('#loadTxt').textContent = total ? `Loading the ring… ${Math.round(got / total * 100)}%` : `Loading the ring… ${(got / 1048576).toFixed(1)} MB`; }
+    const buf = await new Blob(parts).arrayBuffer();
+    loader.parse(buf, './', onRing, fail);
+  } catch (err) { fail(err); }
+})();
+}
+</script>
+</body>
+</html>
