@@ -193,7 +193,7 @@ button{font:inherit;color:inherit}
     <div class="ex" id="exList"></div>
     <div class="crow"><button class="btn" id="twistBtn" type="button">Twist the ring</button><button class="chipb" id="autoBtn" type="button" aria-pressed="true">Watch all six</button><button class="chipb" id="shellBtn" type="button" aria-pressed="false">Inside the shell</button><button class="chipb" id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">About this build</button></div>
     <ol class="flow" data-cflow><li data-f="twist">Twist</li><li data-f="ble">COLMI → phone</li><li data-f="listen">Listen · one long buzz</li><li data-f="text">Words to text</li><li data-f="act">Act</li><li data-f="done">Done · two buzzes</li></ol>
-    <p class="note">Pick a request, then twist (or click the black COLMI ring, or press Space). The phone acts without asking. Requests are sample content.</p>
+    <p class="note">Pick a request, then twist: turn the black COLMI ring about a third of a turn around the finger (click it, press Space, or use the button). The phone acts without asking. Requests are sample content.</p>
   </section>
   <nav class="modes" aria-label="View">
     <button type="button" data-mode="film" aria-pressed="true">Film</button>
@@ -653,6 +653,7 @@ const ghostLabels = [glabel('Future 30–50 mAh cell<small>empty today</small>',
 const curLabels = [];
 const shellLabel = label('JALI · silver shell<small>empty for now · the object being designed</small>', ringGroup, 0, 30, 0); curLabels.push(shellLabel);
 // The COLMI R02 on the middle finger
+let colmiMark = null;
 const colmiPivot = new THREE.Group(); colmiPivot.position.set(-19, 10.6, 6); colmiPivot.visible = false; hand.add(colmiPivot);
 {
   const prof = [new THREE.Vector2(9.9, -3.6), new THREE.Vector2(12.6, -3.6), new THREE.Vector2(12.6, 3.6), new THREE.Vector2(9.9, 3.6), new THREE.Vector2(9.9, -3.6)];
@@ -660,16 +661,33 @@ const colmiPivot = new THREE.Group(); colmiPivot.position.set(-19, 10.6, 6); col
   cm.rotation.x = Math.PI / 2; cm.castShadow = true; colmiPivot.add(cm);
   const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 5.2), new THREE.MeshPhysicalMaterial({ color: 0x3A4250, metalness: 0.2, roughness: 0.1, clearcoat: 1 }));
   win.position.set(0, 12.75, 0); colmiPivot.add(win);
-  const dm = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), new THREE.MeshBasicMaterial({ color: 0xC9A961, toneMapped: false })); dm.position.set(0, 13.2, 0); colmiPivot.add(dm);
+  const dm = colmiMark = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.3, 7.8), new THREE.MeshBasicMaterial({ color: 0xE2C88A, toneMapped: false })); dm.position.set(0, 13.0, 0); colmiPivot.add(dm);
+  for (const a of [2 * Math.PI / 3, -2 * Math.PI / 3]) { const tk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 7.4), new THREE.MeshBasicMaterial({ color: 0x8A8D93, toneMapped: false })); tk.position.set(Math.sin(a) * 12.75, Math.cos(a) * 12.75, 0); tk.rotation.z = -a; colmiPivot.add(tk); }
 }
 const colmiLabel = label('COLMI R02<small>motion sensor for now · Bluetooth</small>', colmiPivot, -8, 24, 0); curLabels.push(colmiLabel);
-const arcPts = []; for (let i = 0; i <= 40; i++) { const a = Math.PI / 2 - (i / 40) * (2 * Math.PI / 3); arcPts.push(new THREE.Vector3(Math.cos(a) * 16, Math.sin(a) * 16, 4.5)); }
-const twistArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), new THREE.LineBasicMaterial({ color: 0xC9A961, transparent: true, toneMapped: false }));
-const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.4, 16), new THREE.MeshBasicMaterial({ color: 0xC9A961, transparent: true, toneMapped: false }));
-{ const e = arcPts[arcPts.length - 1], p = arcPts[arcPts.length - 3]; arrowHead.position.copy(e); arrowHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(p).normalize()); }
-const twistGroup = new THREE.Group(); twistGroup.position.set(-19, 10.6, 6); twistGroup.add(twistArc, arrowHead); twistGroup.visible = false; hand.add(twistGroup);
-const twistLabel = label('Twist ≥ 120°', twistGroup, 18, -6, 6); twistLabel.element.style.opacity = 0;
-function setTwistArc(a) { twistArc.material.opacity = arrowHead.material.opacity = a; twistGroup.visible = CUR.on && a > 0.01; twistLabel.element.style.opacity = CUR.on ? a : 0; }
+// The twist, drawn as a dial on the finger: start tick, swept wedge, 120° tick, thick arrow, live angle
+const TW_R = 16.2, TW_Z = 4.6, A120 = 2 * Math.PI / 3;
+const twMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide });
+const twistGroup = new THREE.Group(); twistGroup.position.set(-19, 10.6, 6); twistGroup.visible = false; hand.add(twistGroup);
+const arcCurve = new THREE.Curve(); arcCurve.getPoint = (u, v = new THREE.Vector3()) => { const a = Math.PI / 2 + u * A120 * 1.06; return v.set(Math.cos(a) * (TW_R + 2.4), Math.sin(a) * (TW_R + 2.4), TW_Z); };
+const twistArc = new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 48, 0.55, 10), twMat(0xC9A961));
+const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(1.7, 4.2, 18), twMat(0xC9A961));
+{ const e = arcCurve.getPoint(1), p = arcCurve.getPoint(0.95); arrowHead.position.copy(e); arrowHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(p).normalize()); }
+const tick = (a, col, len) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, len), twMat(col)); m.position.set(Math.cos(a) * (TW_R - 1 + len / 2), Math.sin(a) * (TW_R - 1 + len / 2), TW_Z); m.rotation.z = a - Math.PI / 2; twistGroup.add(m); return m; };
+const tick0 = tick(Math.PI / 2, 0xE6E7EA, 4.2), tick120 = tick(Math.PI / 2 + A120, 0xC9A961, 5.2);
+const wedge = new THREE.Mesh(new THREE.BufferGeometry(), twMat(0xC9A961, 0.32)); let wedgeDeg = -1;
+const ghostDot = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.6, 7.8), twMat(0xE6E7EA, 0.35)); ghostDot.position.set(0, 13.2, 0);
+const bandRing = new THREE.Mesh(new THREE.TorusGeometry(12.75, 0.22, 6, 96), twMat(0xE6E7EA, 0.5)); bandRing.position.z = 0;
+twistGroup.add(twistArc, arrowHead, wedge, ghostDot, bandRing); twistGroup.traverse((o) => { o.renderOrder = 5; });
+function setWedge(deg) { const d = Math.round(deg); if (d === wedgeDeg) return; wedgeDeg = d; wedge.geometry.dispose();
+  wedge.geometry = new THREE.RingGeometry(13.0, TW_R, 64, 1, Math.PI / 2, Math.max(0.001, d * Math.PI / 180)); wedge.position.z = TW_Z - 0.05; }
+const twistLabel = label('Twist ≥ 120°', twistGroup, -27, -16, TW_Z); twistLabel.element.style.opacity = 0;
+const startLabel = label('start', twistGroup, 0, TW_R + 7, TW_Z); startLabel.element.style.opacity = 0;
+function setTwistArc(a, deg = 0) { for (const m of [twistArc, arrowHead, tick0, tick120]) m.material.opacity = a; wedge.material.opacity = 0.32 * a; ghostDot.material.opacity = 0.35 * a; bandRing.material.opacity = 0.5 * a;
+  const xray = a > 0.01; if (colmiMark.material.depthTest === xray) { colmiMark.material.depthTest = !xray; colmiMark.renderOrder = xray ? 6 : 0; colmiMark.material.needsUpdate = true; }
+  twistGroup.visible = CUR.on && a > 0.01; setWedge(deg);
+  twistLabel.element.innerHTML = deg >= 120 ? 'Twist detected<small>' + Math.round(deg) + '° · past 120°</small>' : 'Twisted ' + Math.round(deg) + '°<small>needs 120° (a third of a turn)</small>';
+  twistLabel.element.style.opacity = CUR.on ? a : 0; startLabel.element.style.opacity = CUR.on ? a * 0.9 : 0; }
 // Bluetooth stream COLMI → phone
 const bleLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xC9A961, dashSize: 4, gapSize: 4, transparent: true, opacity: 0.45, toneMapped: false }));
 bleLine.visible = false; scene.add(bleLine);
@@ -706,14 +724,14 @@ const EX = [
 ];
 function plan(ex) {
   const words = ex.say.split(' '), sp0 = 0.55, wd = 0.34, wt = words.map((w, i) => [sp0 + i * wd, sp0 + i * wd + wd * 0.85]);
-  const P = { twist0: 0.4, detect: 1.25, back1: 2.4, listen: 1.4, wt, words };
+  const P = { twist0: 0.6, detect: 2.5, hold: 3.3, back1: 4.6, wt, words }; P.listen = P.detect + 0.3;
   P.text = P.listen + wt[wt.length - 1][1] + 0.3; P.act = P.text + 1.1; P.done = P.act + 0.25;
   P.nudge = ex.nudge ? P.done + 2.6 : null; P.end = (P.nudge || P.done) + 2.6; P.cool = P.detect + 6; return P;
 }
 let CP = plan(EX[0]);
 function twistAngle(t) {
   if (t < CP.twist0) return 0; if (t < CP.detect) return 132 * ease((t - CP.twist0) / (CP.detect - CP.twist0));
-  if (t < CP.detect + 0.35) return 132; if (t < CP.back1) return 132 * (1 - ease((t - CP.detect - 0.35) / (CP.back1 - CP.detect - 0.35))); return 0;
+  if (t < CP.hold) return 132; if (t < CP.back1) return 132 * (1 - ease((t - CP.hold) / (CP.back1 - CP.hold))); return 0;
 }
 function curState(t) { if (t < CP.twist0 - 0.05 || t >= CP.end) return 'Idle'; if (t < CP.listen) return 'Twist'; if (t < CP.text) return 'Listening'; if (t < CP.act) return 'Thinking'; return 'Done'; }
 const voiceEnvC = (t) => Math.max(0, ...CP.wt.map(([a, b]) => bump(t, a - 0.05, b + 0.05)));
@@ -768,11 +786,11 @@ function drawApp(t, now) {
   scrTex.needsUpdate = true; screenMat.color.setScalar(0.95); p2c.drawImage(scr, 0, 0);
 }
 // Camera views for this tab (phone sits at the left of the hand)
-const CV = { watch: V([150, 150, 260], [-62, 4, 14]), twist: V([118, 84, 168], [-14, 12, 8]), listen: V([110, 330, 420], [-62, 4, 20]),
+const CV = { watch: V([150, 150, 260], [-62, 4, 14]), twist: V([-8, 38, 200], [-19, 2, 6]), listen: V([110, 330, 420], [-62, 4, 20]),
   phone: V([-40, 360, 330], [-120, 0, 30]), inside: V([120, 40, 165], [0, 10, 0]) };
 VIEWS.current = CV.watch;
 let curCamKey = null;
-function curCam(t) { if (CUR.inside) return CV.inside; if (t < 0.2) return CV.watch; if (t < CP.listen + 0.6) return CV.twist; if (t < CP.act - 0.3) return CV.listen; if (t < CP.end - 0.8) return CV.phone; return CV.watch; }
+function curCam(t) { if (CUR.inside) return CV.inside; if (t < 0.2) return CV.watch; if (t < CP.hold + 0.2) return CV.twist; if (t < CP.act - 0.3) return CV.listen; if (t < CP.end - 0.8) return CV.phone; return CV.watch; }
 // UI for the tab
 $('#exList').innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="false">${e.k}</button>`).join('');
 function pickEx(i, manual) { CUR.ex = i; CP = plan(EX[i]); curScrKey = ''; for (const b of $('#exList').children) b.setAttribute('aria-pressed', String(manual && +b.dataset.i === i)); }
@@ -819,8 +837,8 @@ function currentFrame(now) {
   if (CUR.auto && t > CP.end + 0.6) { pickEx((CUR.ex + 1) % EX.length, false); CUR.start = now; t = 0; }
   if (CUR.inside) t = -1e9;
   RIP.uP.value.forEach((v) => v.set(-99, 0, 1, 1)); setTouchZone(0);
-  const ang = twistAngle(t); colmiPivot.rotation.z = -ang * Math.PI / 180;
-  setTwistArc(t > CP.twist0 - 0.3 && t < CP.detect + 1.0 ? 1 : t > 0 && t < CP.detect + 1.6 ? 1 - (t - CP.detect - 1.0) / 0.6 : 0);
+  const ang = twistAngle(t); colmiPivot.rotation.z = ang * Math.PI / 180;
+  setTwistArc(t > CP.twist0 - 0.4 && t < CP.hold + 0.4 ? 1 : t >= CP.hold + 0.4 && t < CP.hold + 1.0 ? 1 - (t - CP.hold - 0.4) / 0.6 : 0, Math.min(ang, 132));
   setBle(now, t >= CP.detect - 0.1 && t < CP.detect + 0.6, !CUR.inside);
   const base = now - t, words = [];
   if (t >= CP.listen) words.push(['listen', base + CP.listen]); if (t >= CP.done) words.push(['done', base + CP.done]); if (CP.nudge && t >= CP.nudge) words.push(['nudge', base + CP.nudge]);
@@ -836,7 +854,7 @@ function currentFrame(now) {
   const st = CUR.inside ? 'Idle' : curState(t), pill = { Twist: 'Double-tap', Thinking: 'Processing' }[st] || st;
   const ck = st + CUR.ex + CUR.inside + CUR.auto;
   if (ck !== curCapKey) { curCapKey = ck; for (const li of document.querySelectorAll('#steps li')) li.classList.toggle('on', li.dataset.s === pill);
-    $('#capState').textContent = ({ Idle: CUR.inside ? 'Empty today: the form is sized for what comes next' : CUR.auto ? 'Idle' : 'Pick a request, then twist the COLMI ring', Twist: 'Twist · the phone watches the COLMI’s gravity turn', Listening: 'Listening · one long buzz from the phone', Thinking: 'Words to text, then the action', Done: EX[CUR.ex].nudge ? 'Done · two buzzes, and a nudge later' : 'Done · two buzzes' })[st]; }
+    $('#capState').textContent = ({ Idle: CUR.inside ? 'Empty today: the form is sized for what comes next' : CUR.auto ? 'Idle' : 'Pick a request, then twist the COLMI ring', Twist: 'Twist · turn the COLMI a third of a turn around the finger', Listening: 'Listening · one long buzz from the phone', Thinking: 'Words to text, then the action', Done: EX[CUR.ex].nudge ? 'Done · two buzzes, and a nudge later' : 'Done · two buzzes' })[st]; }
   const wk = CUR.ex + '|' + CP.words.length; if (wk !== curWordsKey) { curWordsKey = wk; $('#words').innerHTML = CP.words.map((w) => `<span>${w.replace(/[&<>"]/g, '')}</span>`).join(' '); }
   $('#speech').style.opacity = speaking ? 1 : 0; $('#trans').style.opacity = 0;
   if (speaking) { const e = voiceEnvC(ts); [...meter.children].forEach((b, i) => { b.style.height = (4 + 30 * e * (0.45 + 0.55 * Math.abs(Math.sin(now * 13 + i * 1.7)))) + 'px'; }); [...$('#words').children].forEach((w, i) => w.classList.toggle('on', ts >= CP.wt[i][0])); }
