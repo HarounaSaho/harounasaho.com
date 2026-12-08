@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JALI — vision and earlier bench</title>
+<title>JALI — vision, earlier bench and current build</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +43,7 @@ button{font:inherit;color:inherit}
 <div id="stage" aria-label="Interactive 3D view of the JALI gris-gris ring worn on a hand"></div>
 <div id="labels"></div>
 <header class="top">
-  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · design vision and earlier bench</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button><button class="whybtn" id="soundBtn" type="button" aria-pressed="false">Sound off</button><a class="whybtn curlink" href="./current/">Current build →</a></div></div>
+  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · design vision, earlier bench and current build</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button><button class="whybtn" id="soundBtn" type="button" aria-pressed="false">Sound off</button><a class="whybtn curlink" href="#current">Current build →</a></div></div>
   <div class="right">
     <ol class="steps" id="steps" aria-label="Interaction state">
       <li data-s="Idle">Idle</li><li data-s="Double-tap">Double-tap</li><li data-s="Listening">Listening</li><li data-s="Processing">Processing</li><li data-s="Done">Done</li>
@@ -93,14 +93,29 @@ button{font:inherit;color:inherit}
 #info button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .whybtn[aria-pressed=true]{background:var(--gold);color:#0B0B0C}
+.lbl.ghost{border-style:dashed;border-color:rgba(201,169,97,.6)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ex button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #3A3A3F;background:transparent;cursor:pointer;font-size:13px;color:var(--soft)}
+.ex button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(201,169,97,.1)}
+.crow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.crow .chipb{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3A3A3F;background:transparent;color:var(--soft);font-weight:600;font-size:13px;cursor:pointer}
+.crow .chipb[aria-pressed=true],.crow .chipb[aria-expanded=true]{border-color:var(--gold);color:#0B0B0C;background:var(--gold)}
+#phonePanel{position:fixed;right:clamp(16px,3vw,36px);top:200px;width:236px;pointer-events:none}
+#phonePanel[hidden]{display:none}
+#phonePanel .frame{border-radius:34px;border:6px solid #2E3035;background:#000;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#phonePanel canvas{display:block;width:100%;height:auto}
+#phonePanel p{margin:8px 0 0;font-size:12px;color:var(--mute);text-align:center}
+@media (max-height:860px){#phonePanel{width:200px}}
+@media (max-width:1000px){#phonePanel{display:none!important}}
 .curlink{display:inline-flex;align-items:center;text-decoration:none;background:var(--gold)!important;color:#0B0B0C!important}
 .oldnote{width:100%;text-align:center;font-size:13px;color:var(--soft);background:rgba(201,169,97,.1);border:1px dashed rgba(201,169,97,.6);border-radius:10px;padding:8px 12px;margin:0}
 .oldnote a{color:var(--gold);font-weight:600}
 .whybtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:rgba(11,11,12,.6);color:var(--gold);font-weight:600;font-size:13px;cursor:pointer}
-#story,#credits{position:fixed;left:clamp(16px,3vw,36px);top:150px;width:min(400px,88vw);max-height:calc(100vh - 340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)}
-#story[hidden],#credits[hidden]{display:none}#story h2,#credits h2{margin:0 0 2px;font:400 30px/1.1 'Instrument Serif',serif}#story .spec,#credits .spec{margin:0 0 10px;font-size:12px;color:var(--mute)}
-#story p,#credits p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--soft)}#story p b,#credits p b{color:var(--ink);font-weight:600}#story .fin,#credits .fin{font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:0}
-#story button,#credits button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+#story,#credits,#about{position:fixed;left:clamp(16px,3vw,36px);top:150px;width:min(400px,88vw);max-height:calc(100vh - 340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)}
+#story[hidden],#credits[hidden],#about[hidden]{display:none}#story h2,#credits h2,#about h2{margin:0 0 2px;font:400 30px/1.1 'Instrument Serif',serif}#story .spec,#credits .spec{margin:0 0 10px;font-size:12px;color:var(--mute)}
+#story p,#credits p,#about p{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--soft)}#story p b,#credits p b{color:var(--ink);font-weight:600}#story .fin,#credits .fin{font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:0}
+#story button,#credits button,#about button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+#about h3{margin:14px 0 4px;font-size:14px;font-weight:600;color:var(--ink)}#about a{color:var(--gold)}
 .lbl.click{pointer-events:auto;cursor:pointer}.lbl.click:hover{border-color:var(--gold)}
 #loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;transition:opacity .6s}
 #loader div{text-align:center;color:var(--soft)}
@@ -129,6 +144,7 @@ button{font:inherit;color:inherit}
   <p><b>Harouna Saho</b><br>Design, research, hardware prototype and direction. Computing and the Arts, Yale University.</p>
   <p><b>CPSC 4900, Senior Project</b><br>Advisor: Sohee Park.</p>
   <p><b>The ring</b><br>Gris-gris ring designed and modelled by Harouna Saho in Blender, shown at true scale in sterling silver.</p>
+  <p><b>Current build</b><br>Empty silver shell, COLMI R02 as a motion sensor and an iPhone app as the temporary brain, built by Harouna Saho. App screens and requests are sample content.</p>
   <p><b>The simulation</b><br>Built in three.js with Claude. The hand and phone are simplified stand-ins; the phone is a generic handset.</p>
   <p><b>Hardware prototype</b><br>Seeed XIAO nRF52840 Sense, TI DRV2605L haptic driver (Adafruit breakout), coin vibration motor, COLMI R02 smart ring, 500 mAh LiPo. Parts shown at their published sizes.</p>
   <p><b>Haptics</b><br>Waveforms from the DRV2605L library. Vocabulary informed by Brewster and Brown's Tactons (2004) and Harouna Saho's talk, <i>The Body as Interface</i>.</p>
@@ -136,7 +152,20 @@ button{font:inherit;color:inherit}
 </aside>
 <aside id="info" hidden aria-live="polite"><button type="button" id="infoX" aria-label="Close">×</button><h2 id="infoT"></h2><p class="spec" id="infoS"></p><p id="infoB"></p><p class="fin" id="infoF"></p></aside>
 <div class="dock">
-  <section class="panel" id="p-film"><p>The design vision: the five states as a calm loop, worn on the hand. Drag to look around at any time.</p><p class="oldnote">Today's build uses a twist and the phone's own motor. <a href="./current/">See the current build →</a></p></section>
+<aside id="about" hidden aria-label="About this build"><button type="button" id="aboutX" aria-label="Close">×</button>
+  <h2>The current build</h2>
+  <p>JALI is a sterling-silver voice ring in the form of a gris-gris, a small sealed West African amulet case. You twist it, speak, and feel the answer in your hand. Today the build is two objects: the silver ring is the thing being designed, and the iPhone is the temporary brain.</p>
+  <h3>The silver is still an empty shell</h3>
+  <p>No board, battery, microphone or motor is inside it yet. The form is doing the engineering: a cylinder sized for a future cell, board and motor; a dome that will be the touch sensor; gaps in the notched rim so a future microphone can hear. Being seen is the point.</p>
+  <h3>The twist comes from a COLMI R02</h3>
+  <p>A store-bought ring, used only as a motion sensor. The phone reads its accelerometer over Bluetooth. The ring doesn't report a twist itself, so the phone decides: both readings near 1 g and the gravity direction turned 120° or more. One twist starts one listen, then the detector waits six seconds. The ring talks to one device at a time.</p>
+  <h3>The phone listens, acts and buzzes</h3>
+  <p>It listens with its own microphone, turns the words into text and acts without asking for confirmation: an email, a reminder, a calendar event, a later nudge, a saved note, or a spoken answer under ten words. The phone's own motor plays the buzz for now: one long buzz for listening, two for done, three rising pulses for a nudge.</p>
+  <h3>The earlier bench was the old idea</h3>
+  <p>The XIAO nRF52840 Sense, DRV2605L driver, 10 mm coin motor and 500 mAh battery proved that a buzz can be commanded (waveform 1 to start, 14 for done, 47 to try again). Those parts aren't inside the silver, and the phone has taken over the buzz for now. The shell is meant to hold a much smaller board and a 30–50 mAh cell. <a href="#prototype">See the earlier bench</a>.</p>
+</aside>
+<aside id="phonePanel" hidden aria-label="The JALI phone app"><div class="frame"><canvas id="phone2d" width="640" height="1372" role="img" aria-label="JALI app screen: COLMI R02 connected, live motion, and the current request"></canvas></div><p>The JALI app, live · sample requests</p></aside>
+  <section class="panel" id="p-film"><p>The design vision: the five states as a calm loop, worn on the hand. Drag to look around at any time.</p><p class="oldnote">Today's build uses a twist and the phone's own motor. <a href="#current">See the current build →</a></p></section>
   <section class="panel" id="p-try" hidden>
     <p>Double-tap the touch sensor on top of the ring, or press Space. The voice is simulated, so there's no need to speak.</p>
     <ol class="flow" data-flow><li data-f="tap">Tap tap</li><li data-f="listen">Listen</li><li data-f="buzz">Buzz</li><li data-f="phone">Transcribe on phone</li><li data-f="list">Grocery list</li></ol>
@@ -152,19 +181,27 @@ button{font:inherit;color:inherit}
     <p class="note">The silver casing lifts away to show where the hardware lives. Simplified blocks, not the engineered layout.</p>
   </section>
   <section class="panel" id="p-proto" hidden>
-    <p class="oldnote"><b>Earlier bench, the old idea.</b> This rig proved a buzz can be commanded. It isn't inside the silver, and the current build lets the phone play the buzz. <a href="./current/">See the current build →</a></p>
+    <p class="oldnote"><b>Earlier bench, the old idea.</b> This rig proved a buzz can be commanded. It isn't inside the silver, and the current build lets the phone play the buzz. <a href="#current">See the current build →</a></p>
     <button class="btn" id="runProto" type="button">Run a double-tap</button>
     <div class="steprow"><button class="stepbtn" id="stepPrev" type="button" aria-label="Previous step">‹</button><button class="btn" id="stepGo" type="button">How it works, step by step</button><button class="stepbtn" id="stepNext" type="button" aria-label="Next step">›</button></div>
     <p class="steptxt" id="stepTxt" hidden></p>
     <ol class="flow" data-flow><li data-f="tap">Tap tap</li><li data-f="listen">Listen</li><li data-f="buzz">Buzz</li><li data-f="phone">Transcribe on phone</li><li data-f="list">Grocery list</li></ol>
     <p class="note">Click any part to see what it does. Works-like prototype (off-the-shelf parts, true scale) beside the looks-like silver ring. Grocery items are sample content.</p>
   </section>
+  <section class="panel" id="p-current" hidden>
+    <p class="oldnote"><b>Current build.</b> An empty silver shell, a COLMI R02 used only as a motion sensor, and the iPhone as the temporary brain.</p>
+    <div class="ex" id="exList"></div>
+    <div class="crow"><button class="btn" id="twistBtn" type="button">Twist the ring</button><button class="chipb" id="autoBtn" type="button" aria-pressed="true">Watch all six</button><button class="chipb" id="shellBtn" type="button" aria-pressed="false">Inside the shell</button><button class="chipb" id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">About this build</button></div>
+    <ol class="flow" data-cflow><li data-f="twist">Twist</li><li data-f="ble">COLMI → phone</li><li data-f="listen">Listen · one long buzz</li><li data-f="text">Words to text</li><li data-f="act">Act</li><li data-f="done">Done · two buzzes</li></ol>
+    <p class="note">Pick a request, then twist (or click the black COLMI ring, or press Space). The phone acts without asking. Requests are sample content.</p>
+  </section>
   <nav class="modes" aria-label="View">
     <button type="button" data-mode="film" aria-pressed="true">Film</button>
     <button type="button" data-mode="try" aria-pressed="false">Try it</button>
     <button type="button" data-mode="haptics" aria-pressed="false">Haptics</button>
     <button type="button" data-mode="inside" aria-pressed="false">Inside</button>
-    <button type="button" data-mode="proto" aria-pressed="false">Prototype</button>
+    <button type="button" data-mode="proto" aria-pressed="false">Earlier bench</button>
+    <button type="button" data-mode="current" aria-pressed="false">Current build</button>
   </nav>
 </div>
 <div id="loader"><div><b>JALI</b><span id="loadTxt">Loading the ring…</span></div></div>
@@ -445,7 +482,7 @@ const dot = document.createElement('canvas'); dot.width = dot.height = 64; { con
 const speech = new THREE.Points(spGeo, new THREE.PointsMaterial({ size: 1.25, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
 speech.frustumCulled = false; scene.add(speech);
 const SP_SRC = new THREE.Vector3(-34, 74, 62), RIM_Y = 30.4;
-const WORDS_T = [[0.95, 1.4], [1.5, 1.9], [2.05, 2.65]];   // seconds after listening starts: "Add" "oat" "milk."
+let WORDS_T = [[0.95, 1.4], [1.5, 1.9], [2.05, 2.65]];   // seconds after listening starts: "Add" "oat" "milk."
 const bump = (t, a, b) => (t < a || t > b) ? 0 : Math.sin(Math.PI * (t - a) / (b - a));
 const voiceEnv = (t) => Math.max(...WORDS_T.map(([a, b]) => bump(t, a - 0.05, b + 0.05)));
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -600,10 +637,232 @@ const vocab = $('#vocab');
 vocab.innerHTML = Object.entries(WORDS).map(([k, w]) => `<button type="button" data-w="${k}"><b>${w.name}</b><span>${w.how} · waveform ${w.id}</span><em>${w.note}</em></button>`).join('');
 function playWord(k) { hapticWord = k; hapticStart = performance.now() / 1000; for (const b of vocab.children) b.classList.toggle('on', b.dataset.w === k); }
 for (const b of vocab.children) b.addEventListener('click', () => playWord(b.dataset.w));
+// ── CURRENT BUILD tab: the silver shell (empty), the COLMI R02 for the twist, the iPhone as the brain ─
+const CUR = { on: false, start: -1e9, auto: true, inside: false, ex: 0 };
+const PHONE_BASE = phone.position.clone();
+const FILM_WORDS_T = WORDS_T.slice();
+// Dashed outlines of what the shell is sized to hold later
+const ghost = new THREE.Group(); ghost.visible = false; ringGroup.add(ghost);
+const ghostMat = new THREE.LineDashedMaterial({ color: 0xC9A961, dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: 0.9, toneMapped: false });
+function ghostPart(geo, y) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), ghostMat); l.computeLineDistances(); l.position.y = y; ghost.add(l); return l; }
+const gCell = ghostPart(new THREE.CylinderGeometry(3.0, 3.0, 5.2, 28), 13.0), gBoard = ghostPart(new THREE.BoxGeometry(5.6, 0.9, 5.6), 16.3);
+const gMotor = ghostPart(new THREE.CylinderGeometry(2.9, 2.9, 1.6, 28), 18.0), gTouch = ghostPart(new THREE.CylinderGeometry(3.7, 3.7, 0.25, 28), 19.45);
+const glabel = (h, o, x, y) => { const l = label(h, o, x, y, 0); l.element.classList.add('ghost'); l.element.style.opacity = 0; return l; };
+const ghostLabels = [glabel('Future 30–50 mAh cell<small>empty today</small>', gCell, 10, 0), glabel('Future small board<small>empty today</small>', gBoard, -11, 0),
+  glabel('Future motor<small>empty today</small>', gMotor, 10, 0.6), glabel('Dome: future touch sensor', gTouch, -11, 1.8), glabel('Rim gaps: for a future microphone', gTouch, 9, 3.2)];
+const curLabels = [];
+const shellLabel = label('JALI · silver shell<small>empty for now · the object being designed</small>', ringGroup, 0, 30, 0); curLabels.push(shellLabel);
+// The COLMI R02 on the middle finger
+const colmiPivot = new THREE.Group(); colmiPivot.position.set(-19, 10.6, 6); colmiPivot.visible = false; hand.add(colmiPivot);
+{
+  const prof = [new THREE.Vector2(9.9, -3.6), new THREE.Vector2(12.6, -3.6), new THREE.Vector2(12.6, 3.6), new THREE.Vector2(9.9, 3.6), new THREE.Vector2(9.9, -3.6)];
+  const cm = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshPhysicalMaterial({ color: 0x1A1B1E, metalness: 0.7, roughness: 0.28 }));
+  cm.rotation.x = Math.PI / 2; cm.castShadow = true; colmiPivot.add(cm);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 5.2), new THREE.MeshPhysicalMaterial({ color: 0x3A4250, metalness: 0.2, roughness: 0.1, clearcoat: 1 }));
+  win.position.set(0, 12.75, 0); colmiPivot.add(win);
+  const dm = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), new THREE.MeshBasicMaterial({ color: 0xC9A961, toneMapped: false })); dm.position.set(0, 13.2, 0); colmiPivot.add(dm);
+}
+const colmiLabel = label('COLMI R02<small>motion sensor for now · Bluetooth</small>', colmiPivot, -8, 24, 0); curLabels.push(colmiLabel);
+const arcPts = []; for (let i = 0; i <= 40; i++) { const a = Math.PI / 2 - (i / 40) * (2 * Math.PI / 3); arcPts.push(new THREE.Vector3(Math.cos(a) * 16, Math.sin(a) * 16, 4.5)); }
+const twistArc = new THREE.Line(new THREE.BufferGeometry().setFromPoints(arcPts), new THREE.LineBasicMaterial({ color: 0xC9A961, transparent: true, toneMapped: false }));
+const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.4, 16), new THREE.MeshBasicMaterial({ color: 0xC9A961, transparent: true, toneMapped: false }));
+{ const e = arcPts[arcPts.length - 1], p = arcPts[arcPts.length - 3]; arrowHead.position.copy(e); arrowHead.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(p).normalize()); }
+const twistGroup = new THREE.Group(); twistGroup.position.set(-19, 10.6, 6); twistGroup.add(twistArc, arrowHead); twistGroup.visible = false; hand.add(twistGroup);
+const twistLabel = label('Twist ≥ 120°', twistGroup, 18, -6, 6); twistLabel.element.style.opacity = 0;
+function setTwistArc(a) { twistArc.material.opacity = arrowHead.material.opacity = a; twistGroup.visible = CUR.on && a > 0.01; twistLabel.element.style.opacity = CUR.on ? a : 0; }
+// Bluetooth stream COLMI → phone
+const bleLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xC9A961, dashSize: 4, gapSize: 4, transparent: true, opacity: 0.45, toneMapped: false }));
+bleLine.visible = false; scene.add(bleLine);
+const bleDots = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 10), new THREE.MeshBasicMaterial({ color: 0xE2C88A, transparent: true, toneMapped: false })); m.visible = false; scene.add(m); return m; });
+let bleCurve = null;
+function buildBle() {
+  scene.updateMatrixWorld(true);
+  const a = colmiPivot.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 13, 0)), b = phone.localToWorld(new THREE.Vector3(0, PT + 1, -PH / 2 + 22));
+  const mid = a.clone().lerp(b, 0.5); mid.y += 80; bleCurve = new THREE.QuadraticBezierCurve3(a, mid, b);
+  bleLine.geometry.setFromPoints(bleCurve.getPoints(64)); bleLine.computeLineDistances();
+}
+function setBle(now, burst, show) {
+  bleLine.visible = show; if (show && !bleCurve) buildBle();
+  bleDots.forEach((d, i) => { d.visible = show; if (!show) return; const t = ((now * (burst ? 1.1 : 0.32)) + i / bleDots.length) % 1; d.position.copy(bleCurve.getPoint(t)); d.material.opacity = burst ? 1 : 0.55; d.scale.setScalar(burst ? 1.25 : 0.8); });
+}
+const curPhoneLabel = label('iPhone · the temporary brain<small>mic, words to text, actions, the buzz</small>', phone, 0, 14, 84); curLabels.push(curPhoneLabel);
+for (const l of curLabels) l.element.style.opacity = 0;
+const PHONE_MIC = (() => { phone.updateMatrixWorld(true); return phone.localToWorld(new THREE.Vector3(0, PT + 1, PH / 2 - 12)); })();
+// The phone's own motor: ripples on the table
+const tableRipples = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(1, 1.025, 128), new THREE.MeshBasicMaterial({ color: 0xC9A961, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.set(PHONE_BASE.x, 0.2, PHONE_BASE.z); m.visible = false; scene.add(m); return m; });
+const BUZZ = {
+  listen: { name: 'Listening', how: 'one long buzz', p: [[0, 0.6, 0.8]] },
+  done:   { name: 'Done', how: 'two buzzes', p: [[0, 0.13, 1], [0.24, 0.13, 1]] },
+  nudge:  { name: 'Nudge', how: 'three rising pulses', p: [[0, 0.1, 0.45], [0.2, 0.1, 0.72], [0.4, 0.1, 1]] },
+};
+const EX = [
+  { k: 'Reminder', say: 'Remind me to call Mom at six.', kind: 'Reminder set', title: 'Call Mom', detail: 'Today · 6:00 PM' },
+  { k: 'Email', say: 'Email Sam that I’m running ten minutes late.', kind: 'Email sent', title: 'To Sam', detail: '“Running ten minutes late.”' },
+  { k: 'Calendar', say: 'Lunch with Ade on Friday at noon.', kind: 'Calendar event added', title: 'Lunch with Ade', detail: 'Friday · 12:00 PM' },
+  { k: 'Nudge', say: 'Nudge me to stretch in an hour.', kind: 'Nudge set', title: 'Stretch', detail: 'In 1 hour · three rising pulses', nudge: true },
+  { k: 'Note', say: 'Note: paint the blue figure larger.', kind: 'Note saved', title: 'Studio notes', detail: '“Paint the blue figure larger.”' },
+  { k: 'Answer', say: 'How long do I boil an egg?', kind: 'Spoken answer', title: '“About nine minutes for hard-boiled.”', detail: 'Under ten words, spoken aloud', answer: 'About nine minutes for hard-boiled.' },
+];
+function plan(ex) {
+  const words = ex.say.split(' '), sp0 = 0.55, wd = 0.34, wt = words.map((w, i) => [sp0 + i * wd, sp0 + i * wd + wd * 0.85]);
+  const P = { twist0: 0.4, detect: 1.25, back1: 2.4, listen: 1.4, wt, words };
+  P.text = P.listen + wt[wt.length - 1][1] + 0.3; P.act = P.text + 1.1; P.done = P.act + 0.25;
+  P.nudge = ex.nudge ? P.done + 2.6 : null; P.end = (P.nudge || P.done) + 2.6; P.cool = P.detect + 6; return P;
+}
+let CP = plan(EX[0]);
+function twistAngle(t) {
+  if (t < CP.twist0) return 0; if (t < CP.detect) return 132 * ease((t - CP.twist0) / (CP.detect - CP.twist0));
+  if (t < CP.detect + 0.35) return 132; if (t < CP.back1) return 132 * (1 - ease((t - CP.detect - 0.35) / (CP.back1 - CP.detect - 0.35))); return 0;
+}
+function curState(t) { if (t < CP.twist0 - 0.05 || t >= CP.end) return 'Idle'; if (t < CP.listen) return 'Twist'; if (t < CP.text) return 'Listening'; if (t < CP.act) return 'Thinking'; return 'Done'; }
+const voiceEnvC = (t) => Math.max(0, ...CP.wt.map(([a, b]) => bump(t, a - 0.05, b + 0.05)));
+// The JALI app screen
+const p2d = $('#phone2d'), p2c = p2d.getContext('2d'); const accHist = []; let curScrKey = '';
+function wrap(c, text, x, y, w, lh) { let line = ''; for (const word of text.split(' ')) { const test = line ? line + ' ' + word : word; if (c.measureText(test).width > w && line) { c.fillText(line, x, y); y += lh; line = word; } else line = test; } if (line) c.fillText(line, x, y); }
+function drawApp(t, now) {
+  const st = curState(t), ang = twistAngle(t), ex = EX[CUR.ex], nWords = CP.wt.filter(([a]) => t - CP.listen >= a).length;
+  const key = [st, Math.round(ang), nWords, Math.floor(now * 12), CUR.ex, t >= CP.done, CP.nudge && t >= CP.nudge].join('|'); if (key === curScrKey) return; curScrKey = key;
+  const c = scr.getContext('2d'), W = scr.width, H = scr.height;
+  c.fillStyle = '#060607'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#000'; c.beginPath(); c.roundRect(W / 2 - 78, 26, 156, 46, 23); c.fill();
+  c.fillStyle = '#E6E7EA'; c.font = '600 30px "Inter Tight"'; c.fillText('10:08', 52, 62);
+  c.strokeStyle = '#E6E7EA'; c.lineWidth = 2.5; c.beginPath(); c.roundRect(W - 100, 40, 46, 22, 6); c.stroke(); c.fillRect(W - 96, 44, 32, 14);
+  c.fillStyle = '#F2F3F5'; c.font = '400 76px "Instrument Serif"'; c.fillText('JALI', 52, 190);
+  c.fillStyle = '#9A9DA3'; c.font = '400 25px "Inter Tight"'; c.fillText('The brain for your silver ring', 52, 232);
+  const card = (y, h) => { c.fillStyle = '#121214'; c.beginPath(); c.roundRect(40, y, W - 80, h, 26); c.fill(); c.strokeStyle = '#26262A'; c.lineWidth = 2; c.stroke(); };
+  card(270, 330);
+  c.fillStyle = '#C9A961'; c.beginPath(); c.arc(80, 318, 9, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#F2F3F5'; c.font = '600 32px "Inter Tight"'; c.fillText('COLMI R02', 102, 329);
+  c.fillStyle = '#9A9DA3'; c.font = '400 24px "Inter Tight"'; c.fillText('Connected over Bluetooth · streaming motion', 66, 370);
+  const gx = Math.sin(ang * Math.PI / 180), gy = -Math.cos(ang * Math.PI / 180), n = () => (Math.sin(now * 37) + Math.sin(now * 23)) * 0.015;
+  accHist.push([gx + n(), gy + n(), n() * 2]); if (accHist.length > 90) accHist.shift();
+  const gy0 = 470, gh = 46; c.strokeStyle = '#26262A'; c.beginPath(); c.moveTo(66, gy0); c.lineTo(W - 66, gy0); c.stroke();
+  [['#E6E7EA', 0], ['#C9A961', 1], ['#6E7380', 2]].forEach(([col, k]) => { c.strokeStyle = col; c.lineWidth = 3; c.beginPath();
+    accHist.forEach((v, i) => { const x = 66 + (i / 89) * (W - 132), y = gy0 - v[k] * gh; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); });
+  c.fillStyle = '#6E7380'; c.font = '400 20px "Inter Tight"'; c.fillText('accelerometer, about 1 g', 66, 410);
+  const mx = 66, mw = W - 132, my = 548;
+  c.fillStyle = '#1C1C1F'; c.beginPath(); c.roundRect(mx, my, mw, 16, 8); c.fill();
+  c.fillStyle = ang >= 120 ? '#C9A961' : '#C4C6CB'; c.beginPath(); c.roundRect(mx, my, Math.max(16, mw * Math.min(1, ang / 180)), 16, 8); c.fill();
+  c.fillStyle = '#E6E7EA'; c.fillRect(mx + mw * 120 / 180 - 1.5, my - 10, 3, 36);
+  c.fillStyle = '#9A9DA3'; c.font = '400 22px "Inter Tight"'; c.fillText(`Gravity turned ${Math.round(ang)}°`, mx, my - 14);
+  c.textAlign = 'right'; c.fillText('120° = twist', mx + mw, my - 14); c.textAlign = 'left';
+  const cooling = t >= CP.detect && t < CP.cool;
+  c.fillStyle = cooling ? '#C9A961' : '#6E7380'; c.font = '600 22px "Inter Tight"';
+  c.fillText(t >= CP.detect && t < CP.detect + 1.2 ? 'Twist detected' : cooling ? `Waiting ${Math.ceil(CP.cool - t)} s before the next twist` : 'Ready', mx, my + 50);
+  card(630, 540);
+  const chip = { Idle: 'Twist the ring to talk', Twist: 'Twist…', Listening: 'Listening', Thinking: t < CP.text + 0.55 ? 'Turning words into text' : 'Acting', Done: 'Done' }[st];
+  c.font = '600 24px "Inter Tight"'; const cw = c.measureText(chip).width + 40;
+  if (st !== 'Idle') { c.fillStyle = st === 'Done' ? '#C9A961' : '#E6E7EA'; c.beginPath(); c.roundRect(66, 660, cw, 46, 23); c.fill(); c.fillStyle = '#0B0B0C'; } else c.fillStyle = '#9A9DA3';
+  c.fillText(chip, 86, 691);
+  if (st === 'Listening') for (let i = 0; i < 22; i++) { const e = 0.25 + 0.75 * Math.abs(Math.sin(now * 11 + i * 0.9)) * voiceEnvC(t - CP.listen); c.fillStyle = '#E6E7EA'; c.fillRect(66 + i * 22, 790 - 40 * e, 10, 80 * e); }
+  if (t >= CP.listen) { const shown = CP.words.slice(0, nWords).join(' '); c.fillStyle = '#F2F3F5'; c.font = 'italic 400 40px "Instrument Serif"';
+    wrap(c, shown ? '“' + shown + (nWords >= CP.words.length ? '”' : '') : '', 66, st === 'Listening' ? 880 : 770, W - 132, 46); }
+  if (t >= CP.act) { const y = 920; c.fillStyle = '#1B1A17'; c.beginPath(); c.roundRect(66, y, W - 132, 210, 20); c.fill(); c.strokeStyle = '#C9A961'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#C9A961'; c.font = '600 24px "Inter Tight"'; c.fillText(ex.kind, 92, y + 46);
+    c.fillStyle = '#F2F3F5'; c.font = '600 32px "Inter Tight"'; wrap(c, ex.title, 92, y + 96, W - 184, 38);
+    c.fillStyle = '#9A9DA3'; c.font = '400 24px "Inter Tight"'; c.fillText(ex.detail, 92, y + 178); }
+  if (CP.nudge && t >= CP.nudge) { c.fillStyle = 'rgba(201,169,97,.95)'; c.beginPath(); c.roundRect(40, 96, W - 80, 96, 24); c.fill(); c.fillStyle = '#0B0B0C'; c.font = '600 28px "Inter Tight"'; c.fillText('An hour later: time to stretch', 70, 156); }
+  c.fillStyle = '#6E7380'; c.font = '400 21px "Inter Tight"'; c.fillText('Buzz · one long: listening · two: done · three rising: nudge', 52, H - 70);
+  c.fillStyle = '#E6E7EA'; c.beginPath(); c.roundRect(W / 2 - 80, H - 34, 160, 9, 5); c.fill();
+  scrTex.needsUpdate = true; screenMat.color.setScalar(0.95); p2c.drawImage(scr, 0, 0);
+}
+// Camera views for this tab (phone sits at the left of the hand)
+const CV = { watch: V([150, 150, 260], [-62, 4, 14]), twist: V([118, 84, 168], [-14, 12, 8]), listen: V([110, 330, 420], [-62, 4, 20]),
+  phone: V([-40, 360, 330], [-120, 0, 30]), inside: V([120, 40, 165], [0, 10, 0]) };
+VIEWS.current = CV.watch;
+let curCamKey = null;
+function curCam(t) { if (CUR.inside) return CV.inside; if (t < 0.2) return CV.watch; if (t < CP.listen + 0.6) return CV.twist; if (t < CP.act - 0.3) return CV.listen; if (t < CP.end - 0.8) return CV.phone; return CV.watch; }
+// UI for the tab
+$('#exList').innerHTML = EX.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="false">${e.k}</button>`).join('');
+function pickEx(i, manual) { CUR.ex = i; CP = plan(EX[i]); curScrKey = ''; for (const b of $('#exList').children) b.setAttribute('aria-pressed', String(manual && +b.dataset.i === i)); }
+for (const b of $('#exList').children) b.addEventListener('click', () => { CUR.auto = false; $('#autoBtn').setAttribute('aria-pressed', 'false'); pickEx(+b.dataset.i, true); });
+function twist() { const now = performance.now() / 1000, t = now - CUR.start; if (t > 0 && t < CP.cool && !CUR.auto) return; CUR.auto = false; $('#autoBtn').setAttribute('aria-pressed', 'false'); CUR.start = now; }
+$('#twistBtn').addEventListener('click', twist);
+$('#autoBtn').addEventListener('click', () => { CUR.auto = true; $('#autoBtn').setAttribute('aria-pressed', 'true'); pickEx(0, false); CUR.start = performance.now() / 1000; });
+function setShellInside(on) {
+  CUR.inside = on; ghost.visible = on; hand.visible = !on; $('#shellBtn').setAttribute('aria-pressed', String(on));
+  silverCasing.transparent = on; silverCasing.depthWrite = !on; silverCasing.opacity = on ? 0.22 : 1; silverCasing.needsUpdate = true;
+  for (const l of ghostLabels) l.element.style.opacity = on ? 1 : 0; colmiLabel.element.style.opacity = curPhoneLabel.element.style.opacity = on ? 0 : 1; curCamKey = null;
+}
+$('#shellBtn').addEventListener('click', () => setShellInside(!CUR.inside));
+$('#aboutBtn').addEventListener('click', () => { const a = $('#about'); a.hidden = !a.hidden; $('#aboutBtn').setAttribute('aria-expanded', String(!a.hidden)); });
+$('#aboutX').addEventListener('click', () => { $('#about').hidden = true; $('#aboutBtn').setAttribute('aria-expanded', 'false'); });
+const pillLi = document.querySelector('#steps li[data-s="Double-tap"]'), scoreHead = document.querySelector('.score .h span');
+function enterCurrent() {
+  CUR.on = true; CUR.auto = true; $('#autoBtn').setAttribute('aria-pressed', 'true'); pickEx(0, false); CUR.start = performance.now() / 1000 - 0.01;
+  colmiPivot.visible = true; for (const l of curLabels) l.element.style.opacity = 1; $('#phonePanel').hidden = false;
+  pillLi.textContent = 'Twist'; scoreHead.textContent = "The phone's motor says"; curCamKey = null; buildBle();
+  RIP.uP.value.forEach((v) => v.set(-99, 0, 1, 1)); $('#trans').style.opacity = 0;
+}
+function exitCurrent() {
+  if (!CUR.on) return; CUR.on = false; setShellInside(false); hand.visible = mode !== 'inside';
+  colmiPivot.visible = false; twistGroup.visible = false; twistLabel.element.style.opacity = 0; setBle(0, false, false);
+  for (const l of curLabels) l.element.style.opacity = 0; for (const r of tableRipples) r.visible = false; $('#phonePanel').hidden = true; $('#about').hidden = true;
+  pillLi.textContent = 'Double-tap'; scoreHead.textContent = 'The ring says'; phone.position.copy(PHONE_BASE);
+  WORDS_T = FILM_WORDS_T.slice(); $('#words').innerHTML = '<span>Add</span> <span>oat</span> <span>milk.</span>'; lastScr = ''; laneKey = ''; shownState = ''; curWordsKey = '';
+}
+let laneKeyC = '';
+function drawLaneC(word, age) {
+  const k = (word || '-') + '|' + (age === null ? '-' : age.toFixed(2)); if (k === laneKeyC) return; laneKeyC = k;
+  const W = lane.width, H = lane.height, span = 1.0, x = (t) => 8 + (t / span) * (W - 16);
+  lc.clearRect(0, 0, W, H); lc.strokeStyle = '#2A2A2E'; lc.lineWidth = 2; lc.beginPath(); lc.moveTo(8, H - 10); lc.lineTo(W - 8, H - 10); lc.stroke();
+  if (!word) { $('#scoreWord').innerHTML = '<b>nothing</b> · quiet'; return; }
+  const w = BUZZ[word]; $('#scoreWord').innerHTML = `<b>${w.name}</b> · ${w.how}`;
+  for (const [s, d, a] of w.p) { const on = age >= s && age <= s + d, past = age > s + d; lc.fillStyle = on ? '#C9A961' : past ? 'rgba(201,169,97,.45)' : 'rgba(230,231,234,.22)';
+    const h = (H - 22) * a; lc.beginPath(); lc.roundRect(x(s), H - 10 - h, Math.max(6, x(s + d) - x(s)), h, 4); lc.fill(); }
+  if (age !== null && age <= span) { lc.fillStyle = '#E6E7EA'; lc.fillRect(x(age) - 1, 4, 2, H - 14); }
+}
+const firedC = new Set(); let lastTauC = -1e9, lastNowC = 0, curWordsKey = '', curCapKey = '';
+function currentFrame(now) {
+  let t = now - CUR.start;
+  if (CUR.auto && t > CP.end + 0.6) { pickEx((CUR.ex + 1) % EX.length, false); CUR.start = now; t = 0; }
+  if (CUR.inside) t = -1e9;
+  RIP.uP.value.forEach((v) => v.set(-99, 0, 1, 1)); setTouchZone(0);
+  const ang = twistAngle(t); colmiPivot.rotation.z = -ang * Math.PI / 180;
+  setTwistArc(t > CP.twist0 - 0.3 && t < CP.detect + 1.0 ? 1 : t > 0 && t < CP.detect + 1.6 ? 1 - (t - CP.detect - 1.0) / 0.6 : 0);
+  setBle(now, t >= CP.detect - 0.1 && t < CP.detect + 0.6, !CUR.inside);
+  const base = now - t, words = [];
+  if (t >= CP.listen) words.push(['listen', base + CP.listen]); if (t >= CP.done) words.push(['done', base + CP.done]); if (CP.nudge && t >= CP.nudge) words.push(['nudge', base + CP.nudge]);
+  const pulses = []; for (const [k, t0] of words) for (const [s, d, a] of BUZZ[k].p) pulses.push([t0 + s, d, a]);
+  let amp = 0; for (const [t0, d, a] of pulses) if (now >= t0 && now < t0 + d) amp = Math.max(amp, a);
+  phone.position.set(PHONE_BASE.x + (amp && !RM ? (Math.random() - 0.5) * 0.7 * amp : 0), 0, PHONE_BASE.z + (amp && !RM ? (Math.random() - 0.5) * 0.7 * amp : 0));
+  const lastP = pulses.filter((p) => now >= p[0]).pop();
+  tableRipples.forEach((r, i) => { const age = lastP ? now - lastP[0] - i * 0.12 : -1, on = lastP && age >= 0 && age < 0.9; r.visible = !!on; if (on) { r.scale.setScalar(48 + age * 46); r.material.opacity = (1 - age / 0.9) * 0.55 * lastP[2]; } });
+  const cur = words.filter(([, t0]) => now >= t0 && now - t0 < 2.4).pop(); drawLaneC(cur ? cur[0] : null, cur ? now - cur[1] : null);
+  const ts = t - CP.listen, speaking = !CUR.inside && ts > 0 && t < CP.text;
+  WORDS_T = CP.wt; updateSpeech(now, speaking ? ts : null, PHONE_MIC);
+  drawApp(t, now);
+  const st = CUR.inside ? 'Idle' : curState(t), pill = { Twist: 'Double-tap', Thinking: 'Processing' }[st] || st;
+  const ck = st + CUR.ex + CUR.inside + CUR.auto;
+  if (ck !== curCapKey) { curCapKey = ck; for (const li of document.querySelectorAll('#steps li')) li.classList.toggle('on', li.dataset.s === pill);
+    $('#capState').textContent = ({ Idle: CUR.inside ? 'Empty today: the form is sized for what comes next' : CUR.auto ? 'Idle' : 'Pick a request, then twist the COLMI ring', Twist: 'Twist · the phone watches the COLMI’s gravity turn', Listening: 'Listening · one long buzz from the phone', Thinking: 'Words to text, then the action', Done: EX[CUR.ex].nudge ? 'Done · two buzzes, and a nudge later' : 'Done · two buzzes' })[st]; }
+  const wk = CUR.ex + '|' + CP.words.length; if (wk !== curWordsKey) { curWordsKey = wk; $('#words').innerHTML = CP.words.map((w) => `<span>${w.replace(/[&<>"]/g, '')}</span>`).join(' '); }
+  $('#speech').style.opacity = speaking ? 1 : 0; $('#trans').style.opacity = 0;
+  if (speaking) { const e = voiceEnvC(ts); [...meter.children].forEach((b, i) => { b.style.height = (4 + 30 * e * (0.45 + 0.55 * Math.abs(Math.sin(now * 13 + i * 1.7)))) + 'px'; }); [...$('#words').children].forEach((w, i) => w.classList.toggle('on', ts >= CP.wt[i][0])); }
+  const f = new Set(); if (t >= CP.twist0 && t < CP.detect + 0.1) f.add('twist'); if (t >= CP.detect - 0.1 && t < CP.listen + 0.3) f.add('ble');
+  if (t >= CP.listen && t < CP.text) f.add('listen'); if (t >= CP.text && t < CP.act) f.add('text'); if (t >= CP.act && t < CP.done + 0.6) f.add('act'); if (t >= CP.done && t < CP.end) f.add('done');
+  for (const li of document.querySelectorAll('#p-current [data-cflow] li')) li.classList.toggle('on', f.has(li.dataset.f));
+  // sound
+  if (SND.on) {
+    if (t < lastTauC - 0.5) firedC.clear();
+    const cross = (k, at) => { if (lastTauC < at && t >= at && t - at < 0.25 && !firedC.has(k)) { firedC.add(k); return true; } return false; };
+    if (cross('say', CP.listen + CP.wt[0][0] - 0.05)) sndSpeak(EX[CUR.ex].say);
+    if (EX[CUR.ex].answer && cross('ans', CP.act + 0.1)) sndSpeak(EX[CUR.ex].answer);
+    if (cross('act', CP.act)) sndChime();
+    for (const [t0, d, a] of pulses) { const k = 'p' + t0.toFixed(2); if (lastNowC < t0 && now >= t0 && now - t0 < 0.25 && !firedC.has(k)) { firedC.add(k); sndBuzz(d, a); } }
+    if (firedC.size > 60) firedC.clear();
+  }
+  lastTauC = t; lastNowC = now;
+  if (!userOrbit) { const v = curCam(t); if (v !== curCamKey) { curCamKey = v; if (STILL) { tween = null; camera.position.copy(v.p); controls.target.copy(v.t); } else flyTo(v, 1.6); } }
+}
+
+
 function setMode(m) {
-  mode = m; history.replaceState(null, '', '#' + (m === 'proto' ? 'prototype' : m));
+  mode = m; if (m === mode && CUR.on) return; history.replaceState(null, '', '#' + (m === 'proto' ? 'prototype' : m));
   for (const b of document.querySelectorAll('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
-  for (const id of ['film', 'try', 'haptics', 'inside', 'proto']) $('#p-' + id).hidden = id !== m;
+  for (const id of ['film', 'try', 'haptics', 'inside', 'proto', 'current']) $('#p-' + id).hidden = id !== m;
+  if (m !== 'current') exitCurrent();
   bb.visible = m === 'proto'; hand.visible = m !== 'inside';
   for (const l of protoLabels) l.element.style.opacity = m === 'proto' ? 1 : 0;
   ringLabel.element.style.opacity = phoneLabel.element.style.opacity = m === 'proto' ? 1 : 0;
@@ -611,9 +870,11 @@ function setMode(m) {
   seqStart = -1e9; userOrbit = false; finger.visible = false; hapticWord = null; tryTaps.length = 0;
   if (typeof endSteps === 'function') { endSteps(); $('#info').hidden = true; for (const [l] of clickLabels) l.element.style.pointerEvents = m === 'proto' ? 'auto' : 'none'; for (const k in ARCS) setArc(k, null, null, 0, null); }
   if (m === 'haptics') setTimeout(() => { if (mode === 'haptics' && !hapticWord) playWord('heard'); }, 900);
+  if (m === 'current') enterCurrent();
   if (m === 'film') { filmClock = 0; tween = null; } else flyTo(VIEWS[m]);
 }
 for (const b of document.querySelectorAll('.modes button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+addEventListener('hashchange', () => { const h = location.hash.slice(1), m = { try: 'try', haptics: 'haptics', inside: 'inside', prototype: 'proto', current: 'current', film: 'film' }[h]; if (m && m !== mode) setMode(m); });
 controls.addEventListener('start', () => { userOrbit = true; tween = null; });
 $('#explode').addEventListener('input', (e) => { explodeAnim = null; curExplode = +e.target.value; setExplode(curExplode); });
 $('#playExplode').addEventListener('click', () => { const from = curExplode > 0.95 ? 0 : curExplode; explodeAnim = { from, to: 1, s: performance.now() / 1000, dur: 3.2 * (1 - from) }; });
@@ -632,10 +893,11 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!ringModel || !downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6) return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   if (mode === 'proto') { for (const h of ray.intersectObjects([bb, phone, ringGroup], true)) { const k = findPart(h.object); if (k) { showInfo(k); break; } } return; }
+  if (mode === 'current') { if (ray.intersectObject(colmiPivot, true)[0]) twist(); return; }
   if (mode !== 'try') return;
   const hit = ray.intersectObject(ringModel, true)[0]; if (hit) tapRing(hit.point);
 });
-addEventListener('keydown', (e) => { if (e.code === 'Space' && mode === 'try' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); tapRing(); setTimeout(() => tapRing(), 180); } });
+addEventListener('keydown', (e) => { if (e.code === 'Space' && mode === 'current' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); twist(); return; } if (e.code === 'Space' && mode === 'try' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); tapRing(); setTimeout(() => tapRing(), 180); } });
 
 // ── Haptic score lane ──────────────────────────────────────────────────
 const lane = $('#lane'), lc = lane.getContext('2d'); let laneKey = '';
@@ -805,6 +1067,9 @@ let shownState = '', shownFlow = '';
 function frame() {
   const now = STILL ? +(qs.get('t') || 0) : performance.now() / 1000, dt = Math.min(0.1, now - lastT); lastT = now;
   RIP.uTime.value = now;
+  if (mode === 'current') { currentFrame(now);
+    if (tween) { const k = ease((performance.now() / 1000 - tween.s) / tween.dur); camera.position.lerpVectors(tween.p0, tween.v.p, k); controls.target.lerpVectors(tween.t0, tween.v.t, k); if (k >= 1) tween = null; }
+    controls.update(); renderer.render(scene, camera); labelR.render(scene, camera); return; }
   let tau = now - seqStart;
   if (mode === 'film') {
     filmClock = STILL ? +(qs.get('t') || 0) : (filmClock + dt) % FILM_LEN;
@@ -888,9 +1153,13 @@ const onRing = async (gltf) => {
   try { await document.fonts.ready; } catch {}
   lastScr = ''; drawScreen(0, 0);
   const h = (location.hash || '').slice(1);
-  setMode({ try: 'try', haptics: 'haptics', inside: 'inside', prototype: 'proto' }[h] || 'film');
+  setMode({ try: 'try', haptics: 'haptics', inside: 'inside', prototype: 'proto', current: 'current' }[h] || 'film');
   if (STILL) {
     if (qs.get('mode')) setMode(qs.get('mode'));
+    if (qs.get('cex')) pickEx(+qs.get('cex'), true);
+    if (qs.get('cseq')) { CUR.auto = false; CUR.start = +(qs.get('t') || 0) - +qs.get('cseq'); }
+    if (qs.get('shell')) setShellInside(true);
+    if (qs.get('about')) $('#about').hidden = false;
     if (qs.get('explode')) setExplode(+qs.get('explode'));
     if (qs.get('seq')) seqStart = +(qs.get('t') || 0) - +qs.get('seq');
     if (qs.get('word')) { hapticWord = qs.get('word'); hapticStart = +(qs.get('t') || 0) - +(qs.get('wage') || 0.1); }
