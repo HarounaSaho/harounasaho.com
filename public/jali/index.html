@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JALI — 3D simulation</title>
+<title>JALI — vision and earlier bench</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +43,7 @@ button{font:inherit;color:inherit}
 <div id="stage" aria-label="Interactive 3D view of the JALI gris-gris ring worn on a hand"></div>
 <div id="labels"></div>
 <header class="top">
-  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · interaction simulation</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button><button class="whybtn" id="soundBtn" type="button" aria-pressed="false">Sound off</button></div></div>
+  <div class="brand"><h1>JALI</h1><p>Gris-gris ring · design vision and earlier bench</p><div class="btnrow"><button class="whybtn" id="whyBtn" type="button" aria-expanded="false" aria-controls="story">Why a gris-gris</button><button class="whybtn" id="credBtn" type="button" aria-expanded="false" aria-controls="credits">Credits</button><button class="whybtn" id="soundBtn" type="button" aria-pressed="false">Sound off</button><a class="whybtn curlink" href="./current/">Current build →</a></div></div>
   <div class="right">
     <ol class="steps" id="steps" aria-label="Interaction state">
       <li data-s="Idle">Idle</li><li data-s="Double-tap">Double-tap</li><li data-s="Listening">Listening</li><li data-s="Processing">Processing</li><li data-s="Done">Done</li>
@@ -93,6 +93,9 @@ button{font:inherit;color:inherit}
 #info button{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .whybtn[aria-pressed=true]{background:var(--gold);color:#0B0B0C}
+.curlink{display:inline-flex;align-items:center;text-decoration:none;background:var(--gold)!important;color:#0B0B0C!important}
+.oldnote{width:100%;text-align:center;font-size:13px;color:var(--soft);background:rgba(201,169,97,.1);border:1px dashed rgba(201,169,97,.6);border-radius:10px;padding:8px 12px;margin:0}
+.oldnote a{color:var(--gold);font-weight:600}
 .whybtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--gold);background:rgba(11,11,12,.6);color:var(--gold);font-weight:600;font-size:13px;cursor:pointer}
 #story,#credits{position:fixed;left:clamp(16px,3vw,36px);top:150px;width:min(400px,88vw);max-height:calc(100vh - 340px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px)}
 #story[hidden],#credits[hidden]{display:none}#story h2,#credits h2{margin:0 0 2px;font:400 30px/1.1 'Instrument Serif',serif}#story .spec,#credits .spec{margin:0 0 10px;font-size:12px;color:var(--mute)}
@@ -133,7 +136,7 @@ button{font:inherit;color:inherit}
 </aside>
 <aside id="info" hidden aria-live="polite"><button type="button" id="infoX" aria-label="Close">×</button><h2 id="infoT"></h2><p class="spec" id="infoS"></p><p id="infoB"></p><p class="fin" id="infoF"></p></aside>
 <div class="dock">
-  <section class="panel" id="p-film"><p>The five states as a calm loop, worn on the hand. Drag to look around at any time.</p></section>
+  <section class="panel" id="p-film"><p>The design vision: the five states as a calm loop, worn on the hand. Drag to look around at any time.</p><p class="oldnote">Today's build uses a twist and the phone's own motor. <a href="./current/">See the current build →</a></p></section>
   <section class="panel" id="p-try" hidden>
     <p>Double-tap the touch sensor on top of the ring, or press Space. The voice is simulated, so there's no need to speak.</p>
     <ol class="flow" data-flow><li data-f="tap">Tap tap</li><li data-f="listen">Listen</li><li data-f="buzz">Buzz</li><li data-f="phone">Transcribe on phone</li><li data-f="list">Grocery list</li></ol>
@@ -149,6 +152,7 @@ button{font:inherit;color:inherit}
     <p class="note">The silver casing lifts away to show where the hardware lives. Simplified blocks, not the engineered layout.</p>
   </section>
   <section class="panel" id="p-proto" hidden>
+    <p class="oldnote"><b>Earlier bench, the old idea.</b> This rig proved a buzz can be commanded. It isn't inside the silver, and the current build lets the phone play the buzz. <a href="./current/">See the current build →</a></p>
     <button class="btn" id="runProto" type="button">Run a double-tap</button>
     <div class="steprow"><button class="stepbtn" id="stepPrev" type="button" aria-label="Previous step">‹</button><button class="btn" id="stepGo" type="button">How it works, step by step</button><button class="stepbtn" id="stepNext" type="button" aria-label="Next step">›</button></div>
     <p class="steptxt" id="stepTxt" hidden></p>
