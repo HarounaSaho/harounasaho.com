@@ -40,7 +40,6 @@
     .prints-lead { margin: 14px 0 0; font-size: 16px; letter-spacing: -0.02em; }
     .prints .grid { margin-top: 40px; }
     .grid { display: grid; grid-template-columns: 1fr; gap: 56px; }
-    .series-caption { margin: 0 0 4px; color: var(--klein); font-size: 13px; letter-spacing: -0.01em; line-height: 1.4; }
     .work { margin: 0; }
     .shot { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--ink); background: #fff; color: inherit; cursor: pointer; text-align: left; }
     .shot:hover { border-color: var(--klein); }
@@ -56,6 +55,7 @@
     .back:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
     .inquire { color: var(--klein); text-decoration: none; }
     .inquire:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .sold { color: var(--sold); font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; }
 
     .lightbox { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: #fff; }
     .lightbox.is-open { display: flex; }
@@ -70,7 +70,6 @@
       .works { margin-top: 96px; }
       .prints { margin-top: 112px; }
       .grid { grid-template-columns: 1fr 1fr; column-gap: 48px; row-gap: 72px; }
-      .series-caption { grid-column: 1 / -1; }
     }
   </style>
 </head>
@@ -82,7 +81,7 @@
       <h1>Beyond the Space In Two</h1>
       <p class="kicker">First solo gallery exhibition</p>
     </header>
-    <p class="intro"><a href="/#about">Learn more about the artist</a> and learn about purchase inquiries.</p>
+    <p class="intro">Learn more about the artist. Email <a href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a> for purchase inquiries.</p>
     <div class="actions">
       <a class="cta" href="/shows/beyond-the-space-in-two/HarounaSaho_Purchase_Inquiries.pdf" download="HarounaSaho_Purchase_Inquiries.pdf">Original Paintings Purchase Inquiries (PDF)</a>
     </div>
@@ -97,38 +96,37 @@
     </figure>
     <section class="works" aria-label="Works in the exhibition">
       <div class="grid">
-        <p class="series-caption">From the series See No Evil, Hear No Evil, Speak No Evil</p>
         <article class="work">
           <button type="button" class="shot" aria-label="View See No Evil full size"><img src="/prints/see-no-evil.jpg" width="760" height="760" alt="See No Evil, 2026, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>See No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>See No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Hear No Evil full size"><img src="/prints/profile-bird.jpg" width="900" height="900" alt="Hear No Evil, 2026, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Hear No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Hear No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Speak No Evil full size"><img src="/prints/speak-no-evil.jpg" width="760" height="760" alt="Speak No Evil, 2026, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Speak No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Speak No Evil</em>, 2026</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Homage full size"><img src="/prints/relief.jpg" width="698" height="900" alt="Homage, 2026, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Homage</em>, 2026</p><p class="meta">Woodblock print, ink on cotton, 32 × 48 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Homage</em>, 2026</p><p class="meta">Woodblock print, ink on cotton, 32 × 48 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Continuum full size"><img src="/prints/figure-yellow.jpg" width="900" height="675" alt="Continuum, 2025, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Continuum</em>, 2025</p><p class="meta">Oil on canvas, 48 × 36 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Continuum</em>, 2025</p><p class="meta">Oil on canvas, 48 × 36 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View What Remains full size"><img src="/prints/beyond.jpg" width="599" height="900" alt="What Remains, 2025, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>What Remains</em>, 2025</p><p class="meta">Oil on canvas, 24 × 36 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>What Remains</em>, 2025</p><p class="meta">Oil on canvas, 24 × 36 in</p><p class="meta sold">Sold</p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Offering full size"><img src="/prints/peacock.jpg" width="608" height="900" alt="Offering, 2025, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Offering</em>, 2025</p><p class="meta">Oil on canvas, 24 × 36 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Offering</em>, 2025</p><p class="meta">Oil on canvas, 24 × 36 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
         <article class="work">
           <button type="button" class="shot" aria-label="View Unheard full size"><img src="/prints/hear-no-evil.jpg" width="760" height="760" alt="Unheard, 2024, by Harouna Saho" loading="lazy"></button>
-          <div class="label"><p class="tombstone"><em>Unheard</em>, 2024</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">Message me for original work purchase inquiries</a></p></div>
+          <div class="label"><p class="tombstone"><em>Unheard</em>, 2024</p><p class="meta">Acrylic on canvas, 12 × 12 in</p><p class="meta">Price on request</p><p class="meta"><a class="inquire" href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a></p></div>
         </article>
       </div>
     </section>

@@ -84,7 +84,10 @@ export function RoomView({ roomName, onArt, onOpenWork }) {
             <img className="work-photo" src={tile.image} alt={tile.title + ", " + tile.yr + ", by Harouna Saho"} />
             <div className="room-tile-meta">
               <span className="cat">{tile.cat}</span>
-              <span className="title">{tile.title}</span>
+              <span className="title">
+                {tile.title}
+                {tile.sold ? " · Sold" : ""}
+              </span>
             </div>
           </a>
         ))}
@@ -130,6 +133,12 @@ export function WorkView({ workCat, from, room, onBack }) {
                 <td>EXHIBITION</td>
                 <td>{work.ex || "One-off"}</td>
               </tr>
+              {work.sold ? (
+                <tr>
+                  <td>STATUS</td>
+                  <td className="work-sold">Sold</td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
           {work.text ? <p className="work-close">{work.text}</p> : null}

@@ -1602,6 +1602,12 @@ html:has(.is-dragging) .custom-cursor .wii-grab {
   color: #c9720c;
 }
 
+.work-sold {
+  color: #d01212;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .work-close {
   font-family: "Bodoni Moda", serif;
   font-size: 18px;
