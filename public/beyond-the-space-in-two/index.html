@@ -27,6 +27,13 @@
     .intro { margin: 28px 0 0; max-width: 28em; font-size: clamp(18px, 2.6vw, 24px); letter-spacing: -0.03em; line-height: 1.3; }
     .intro a { color: var(--klein); text-decoration: none; }
     .intro a:hover { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .scroll-cue { display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%; margin: 22px 0 0; padding: 12px 14px 12px 16px; border: 4px solid var(--ink); background: #fff; color: var(--ink); text-decoration: none; }
+    .scroll-cue:hover { background: var(--yellow); }
+    .scroll-cue-copy { display: flex; flex-direction: column; }
+    .scroll-cue-copy strong { font-size: clamp(18px, 2.4vw, 22px); letter-spacing: -0.03em; line-height: 1.1; }
+    .scroll-cue-copy span { margin-top: 3px; color: var(--klein); font-size: 14px; letter-spacing: -0.02em; line-height: 1.3; }
+    .scroll-cue-arrow { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none; background: var(--yellow); border: 3px solid var(--ink); font-size: 26px; line-height: 1; }
+    .scroll-cue:hover .scroll-cue-arrow { background: #fff; }
     .facts { margin: 40px 0 0; padding: 0; list-style: none; }
     .facts li { margin: 0; font-size: 16px; letter-spacing: -0.02em; line-height: 1.55; }
     .actions { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 16px; }
@@ -34,7 +41,8 @@
     .cta:hover { background: var(--ink); color: var(--yellow); }
     .poster { margin: 28px 0 0; width: min(200px, 52%); }
     .poster img { display: block; width: 100%; height: auto; border: 1px solid #d8d8d8; aspect-ratio: 1545 / 2000; background: #f7f7f7; cursor: pointer; }
-    .works { margin-top: 72px; }
+    .works { margin-top: 72px; scroll-margin-top: 20px; }
+    .works h2 { margin: 0 0 28px; font-family: "Bodoni Moda", "Palatino Linotype", Palatino, "Times New Roman", serif; font-style: italic; font-weight: 500; font-size: clamp(32px, 6.5vw, 52px); line-height: 0.96; letter-spacing: -0.03em; }
     .prints { margin-top: 88px; }
     .prints h2 { margin: 0; font-family: "Bodoni Moda", "Palatino Linotype", Palatino, "Times New Roman", serif; font-style: italic; font-weight: 500; font-size: clamp(32px, 6.5vw, 52px); line-height: 0.96; letter-spacing: -0.03em; }
     .prints-lead { margin: 14px 0 0; font-size: 16px; letter-spacing: -0.02em; }
@@ -82,6 +90,13 @@
       <p class="kicker">First solo gallery exhibition</p>
     </header>
     <p class="intro">Learn more about the artist. Email <a href="mailto:harouna.saho@yale.edu?subject=Original%20work%20purchase%20inquiry">harouna.saho@yale.edu</a> for purchase inquiries.</p>
+    <a class="scroll-cue" href="#works">
+      <span class="scroll-cue-copy">
+        <strong>Scroll down for the works</strong>
+        <span>Images and what's available</span>
+      </span>
+      <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+    </a>
     <div class="actions">
       <a class="cta" href="/shows/beyond-the-space-in-two/HarounaSaho_Purchase_Inquiries.pdf" download="HarounaSaho_Purchase_Inquiries.pdf">Original Paintings Purchase Inquiries (PDF)</a>
     </div>
@@ -94,7 +109,8 @@
     <figure class="poster">
       <img id="show-poster" width="1545" height="2000" alt="Exhibition poster. 1st artist exhibition: Beyond the Space In Two. Harouna Saho. Reception Friday Oct. 30, 6–8 PM. Aisling Gallery, The Study at Yale Hotel, 1157 Chapel Street, New Haven. On display Oct. 22–Nov. 22.">
     </figure>
-    <section class="works" aria-label="Works in the exhibition">
+    <section class="works" id="works" aria-labelledby="works-heading">
+      <h2 id="works-heading">The works</h2>
       <div class="grid">
         <article class="work">
           <button type="button" class="shot" aria-label="View See No Evil full size"><img src="/prints/see-no-evil.jpg" width="760" height="760" alt="See No Evil, 2026, by Harouna Saho" loading="lazy"></button>
