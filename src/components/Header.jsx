@@ -39,9 +39,6 @@ export default function Header({ roon, roonCaught, onHome, onArt, onDesign, onAb
             INFO
           </a>
         </nav>
-        <a className="prints-btn" href="/prints/">
-          Shop prints
-        </a>
       </div>
     </header>
   );
