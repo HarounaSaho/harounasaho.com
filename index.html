@@ -2,6 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Printed QR codes open the bare homepage. Send those visits to the exhibition.
+      (function () {
+        var path = location.pathname;
+        if (path !== "/" && path !== "") return;
+        if (location.hash || location.search) return;
+        location.replace("/beyond-the-space-in-two/");
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Harouna Saho</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
