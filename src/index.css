@@ -1,105 +1,29 @@
-:root {
-  --white: #ffffff;
-  --ink: #111111;
-  --klein: #002fa7;
-  --mustard: #f0e15a;
-  --copper: #c9720c;
-  --row: #dddddd;
-  --ease: cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
 html,
 body,
 #root {
   margin: 0;
   padding: 0;
-  background: var(--white);
+  background: #ffffff;
   min-height: 100%;
-}
-
-body,
-#root {
-  overflow-x: hidden;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
 }
 
-a {
-  color: var(--klein);
-  text-decoration: none;
+.under-construction {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #111111;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-a:hover {
-  color: var(--copper);
-}
-
-a,
-button,
-input,
-select,
-textarea,
-[role="button"] {
-  cursor: none !important;
-}
-
-button {
-  font: inherit;
-}
-
-@keyframes inFromLeft {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes inFromRight {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes inFromTop {
-  from { transform: translateY(-100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes riseUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@keyframes quickFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes curtainDown {
-  from { transform: scaleY(0); }
-  to { transform: scaleY(1); }
-}
-
-@keyframes curtainUp {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(0); }
-}
-
-@keyframes ruleDrift {
-  0% { transform: translateX(-6%) scaleX(1); }
-  50% { transform: translateX(6%) scaleX(0.94); }
-  100% { transform: translateX(-6%) scaleX(1); }
-}
-
-@keyframes ruleDriftAlt {
-  0% { transform: translateX(5%) scaleX(0.96); }
-  50% { transform: translateX(-7%) scaleX(1); }
-  100% { transform: translateX(5%) scaleX(0.96); }
-}
-
-@keyframes drawStroke {
-  from { stroke-dashoffset: var(--len); }
-  to { stroke-dashoffset: 0; }
+.under-construction p {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
 }
